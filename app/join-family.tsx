@@ -6,12 +6,11 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Alert,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Shield, KeyRound, ArrowRight } from 'lucide-react-native';
 import { useAuth } from '@/lib/auth-context';
-import { supabase } from '@/lib/supabase';
+import { joinFamily } from '@/lib/data';
 import { Colors } from '@/lib/theme';
 
 export default function JoinFamilyScreen() {
@@ -22,45 +21,18 @@ export default function JoinFamilyScreen() {
 
   const handleJoin = async () => {
     setError(null);
-    if (!code.trim()) {
-      setError('Veuillez entrer le code d\'invitation');
+    if (code.trim().length !== 10) {
+      setError('Entrez le code familial complet de 10 caractères.');
       return;
     }
     if (!user) return;
 
     setBusy(true);
     try {
-      const { data: family, error: rpcError } = await supabase
-        .rpc('get_family_by_invite_code', { p_code: code.trim().toUpperCase() });
-
-      if (rpcError) throw rpcError;
-      if (!family || family.length === 0) {
-        setError('Code d\'invitation invalide');
-        setBusy(false);
-        return;
-      }
-
-      const familyData = family[0];
-
-      const { error: memberError } = await supabase.from('family_members').insert({
-        family_id: familyData.id,
-        user_id: user.id,
-        role: 'child',
-      });
-
-      if (memberError) {
-        if (memberError.code === '23505') {
-          setError('Vous êtes déjà membre de cette famille');
-        } else {
-          throw memberError;
-        }
-        setBusy(false);
-        return;
-      }
-
+      await joinFamily(user.uid, code.trim());
       await refreshProfile();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Une erreur est survenue');
+      setError(err instanceof Error ? err.message : 'Une erreur est survenue.');
     }
     setBusy(false);
   };
@@ -85,12 +57,12 @@ export default function JoinFamilyScreen() {
             <KeyRound size={22} color={Colors.neutral[400]} />
             <TextInput
               style={styles.input}
-              placeholder="Code à 6 caractères"
+              placeholder="Code familial (10 caractères)"
               placeholderTextColor={Colors.neutral[400]}
               value={code}
               onChangeText={(t) => setCode(t.toUpperCase())}
               autoCapitalize="characters"
-              maxLength={6}
+              maxLength={10}
               autoCorrect={false}
             />
           </View>

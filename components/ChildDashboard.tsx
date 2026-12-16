@@ -17,9 +17,9 @@ import {
   XCircle,
 } from 'lucide-react-native';
 import { useAuth } from '@/lib/auth-context';
-import { supabase } from '@/lib/supabase';
+import { getRule, getUsageDay, listRequests, localDayKey } from '@/lib/data';
 import { Colors } from '@/lib/theme';
-import { Rule, UsageSession, ExtensionRequest } from '@/lib/types';
+import { Rule, ExtensionRequest } from '@/lib/types';
 
 export default function ChildDashboard() {
   const { profile, family, user } = useAuth();
@@ -30,40 +30,23 @@ export default function ChildDashboard() {
   const [refreshing, setRefreshing] = useState(false);
 
   const loadData = useCallback(async () => {
-    if (!family || !user) return;
+    if (!family || !user) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
-
-    const { data: ruleData } = await supabase
-      .from('rules')
-      .select('*')
-      .eq('child_id', user.id)
-      .maybeSingle();
-    setRule(ruleData as Rule | null);
-
-    const today = new Date();
-    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).toISOString();
-
-    const { data: sessions } = await supabase
-      .from('usage_sessions')
-      .select('duration_minutes')
-      .eq('child_id', user.id)
-      .gte('started_at', todayStart);
-
-    const total = (sessions || []).reduce(
-      (sum: number, s: UsageSession) => sum + s.duration_minutes,
-      0,
-    );
-    setTodayMinutes(total);
-
-    const { data: reqs } = await supabase
-      .from('extension_requests')
-      .select('*')
-      .eq('child_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(3);
-
-    setRecentRequests((reqs || []) as ExtensionRequest[]);
-    setLoading(false);
+    try {
+      const [ruleData, usage, requests] = await Promise.all([
+        getRule(family.id, user.uid),
+        getUsageDay(family.id, user.uid, localDayKey()),
+        listRequests(family.id, false, user.uid),
+      ]);
+      setRule(ruleData);
+      setTodayMinutes(usage?.total_minutes ?? 0);
+      setRecentRequests(requests.slice(0, 3));
+    } finally {
+      setLoading(false);
+    }
   }, [family, user]);
 
   useEffect(() => {
@@ -108,14 +91,14 @@ export default function ChildDashboard() {
             </View>
             <Text style={styles.timeCardTitle}>Temps en pause</Text>
             <Text style={styles.timeCardSubtitle}>
-              Votre parent a mis votre temps en pause
+              Les alertes de règle sont en pause. Cet écran ne verrouille pas l’appareil.
             </Text>
           </>
         ) : (
           <>
             <View style={styles.timeRing}>
-              <Text style={styles.timeRemaining}>{remaining}</Text>
-              <Text style={styles.timeUnit}>min restantes</Text>
+            <Text style={styles.timeRemaining}>{limit > 0 ? remaining : '—'}</Text>
+              <Text style={styles.timeUnit}>{limit > 0 ? 'min restantes' : 'aucune limite définie'}</Text>
             </View>
             <View style={styles.timeBar}>
               <View
@@ -127,11 +110,15 @@ export default function ChildDashboard() {
               />
             </View>
             <Text style={styles.timeCardFooter}>
-              {todayMinutes}m utilisées sur {limit}m
+              {todayMinutes}m rapportées sur {limit > 0 ? `${limit}m` : 'aucune limite'}
             </Text>
           </>
         )}
       </View>
+
+      <Text style={styles.platformNote}>
+        Android : synchronisation volontaire depuis « Mon temps », après autorisation système. PC : les logiciels Windows ne sont pas mesurés.
+      </Text>
 
       {/* Status alerts */}
       {isBedtimeNow && !isPaused && (
@@ -189,7 +176,7 @@ export default function ChildDashboard() {
                   <ShieldCheck size={18} color={Colors.primary[600]} strokeWidth={2} />
                 </View>
                 <View style={styles.ruleContent}>
-                  <Text style={styles.ruleLabel}>Applications bloquées</Text>
+              <Text style={styles.ruleLabel}>Applications à limiter</Text>
                   <Text style={styles.ruleValue}>{rule.blocked_apps.join(', ')}</Text>
                 </View>
               </View>
@@ -262,6 +249,7 @@ const styles = StyleSheet.create({
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.neutral[50] },
   greeting: { fontSize: 24, fontWeight: '700', color: Colors.neutral[900] },
   subGreeting: { fontSize: 15, color: Colors.neutral[500], marginTop: 2, marginBottom: 24 },
+  platformNote: { fontSize: 12, color: Colors.neutral[500], lineHeight: 18, marginBottom: 16, paddingHorizontal: 3 },
   timeCard: {
     backgroundColor: Colors.primary[600],
     borderRadius: 24,

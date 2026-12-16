@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function memberPath(familyId, userId) {
+      return /databases/$(database)/documents/families/$(familyId)/members/$(userId);
+    }
+    function isMember(familyId) {
+      return signedIn() && exists(memberPath(familyId, request.auth.uid));
+    }
+    function isParent(familyId) {
+      return isMember(familyId) && get(memberPath(familyId, request.auth.uid)).data.role == 'parent';
+    }
+    function isChild(familyId, childId) {
+      return exists(memberPath(familyId, childId))
+        && get(memberPath(familyId, childId)).data.role == 'child';
+    }
+    function profilePath(userId) {
+      return /databases/$(database)/documents/profiles/$(userId);
+    }
+    function familyPath(familyId) {
+      return /databases/$(database)/documents/families/$(familyId);
+    }
+    function invitePath(code) {
+      return /databases/$(database)/documents/inviteCodes/$(code);
+    }
+
+    match /profiles/{userId} {
+      allow get: if signedIn() && (
+        request.auth.uid == userId ||
+        (resource.data.family_id is string && isParent(resource.data.family_id))
+      );
+      allow list: if false;
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.id == userId
+        && request.resource.data.email is string
+        && request.resource.data.display_name is string
+        && request.resource.data.role in ['parent', 'child']
+        && (
+          (request.resource.data.role == 'child' && request.resource.data.family_id == null) ||
+          (request.resource.data.role == 'parent'
+            && request.resource.data.family_id is string
+            && getAfter(familyPath(request.resource.data.family_id)).data.created_by == userId)
+        );
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['display_name', 'family_id'])
+        && (
+          request.resource.data.family_id == resource.data.family_id ||
+          (resource.data.role == 'child'
+            && resource.data.family_id == null
+            && request.resource.data.family_id is string
+            && existsAfter(memberPath(request.resource.data.family_id, userId))
+            && getAfter(memberPath(request.resource.data.family_id, userId)).data.role == 'child') ||
+          (resource.data.role == 'child'
+            && resource.data.family_id is string
+            && request.resource.data.family_id == null
+            && !existsAfter(memberPath(resource.data.family_id, userId)))
+        );
+      allow delete: if false;
+    }
+
+    match /families/{familyId} {
+      allow get: if isMember(familyId);
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.id == familyId
+        && request.resource.data.created_by == request.auth.uid
+        && request.resource.data.invite_code is string;
+      allow update: if isParent(familyId)
+        && request.resource.data.created_by == resource.data.created_by
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']);
+      allow delete: if false;
+
+      match /members/{userId} {
+        allow get: if signedIn() && (request.auth.uid == userId || isMember(familyId));
+        allow list: if isMember(familyId);
+        allow create: if signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.user_id == userId
+          && request.resource.data.family_id == familyId
+          && request.resource.data.role == getAfter(profilePath(userId)).data.role
+          && (
+            (request.resource.data.role == 'parent'
+              && getAfter(familyPath(familyId)).data.created_by == userId
+              && getAfter(profilePath(userId)).data.family_id == familyId) ||
+            (request.resource.data.role == 'child'
+              && get(profilePath(userId)).data.family_id == null
+              && request.resource.data.joined_by_code is string
+              && exists(invitePath(request.resource.data.joined_by_code))
+              && get(invitePath(request.resource.data.joined_by_code)).data.family_id == familyId)
+          );
+        allow update: if false;
+        allow delete: if signedIn() && (
+          (request.auth.uid == userId && resource.data.role == 'child') ||
+          (isParent(familyId) && resource.data.role == 'child')
+        );
+      }
+
+      match /rules/{childId} {
+        allow get, list: if isMember(familyId)
+          && (request.auth.uid == childId || isParent(familyId));
+        allow create, update: if isParent(familyId)
+          && request.resource.data.child_id == childId
+          && request.resource.data.family_id == familyId
+          && isChild(familyId, childId)
+          && request.resource.data.daily_limit_minutes is int
+          && request.resource.data.daily_limit_minutes >= 0
+          && request.resource.data.blocked_apps is list;
+        allow delete: if isParent(familyId);
+      }
+
+      match /usage/{childId}/days/{dayId} {
+        allow get, list: if isMember(familyId)
+          && (request.auth.uid == childId || isParent(familyId));
+        allow create, update: if signedIn()
+          && request.auth.uid == childId
+          && isChild(familyId, childId)
+          && request.resource.data.child_id == childId
+          && request.resource.data.family_id == familyId
+          && request.resource.data.date == dayId
+          && request.resource.data.total_minutes is int
+          && request.resource.data.total_minutes >= 0
+          && request.resource.data.by_package is list
+          && request.resource.data.source == 'android';
+        allow delete: if false;
+      }
+
+      match /requests/{requestId} {
+        allow get, list: if isMember(familyId)
+          && (request.auth.uid == resource.data.child_id || isParent(familyId));
+        allow create: if signedIn()
+          && request.resource.data.child_id == request.auth.uid
+          && request.resource.data.family_id == familyId
+          && isChild(familyId, request.auth.uid)
+          && request.resource.data.status == 'pending'
+          && request.resource.data.requested_minutes is int
+          && request.resource.data.requested_minutes > 0;
+        allow update: if isParent(familyId)
+          && resource.data.status == 'pending'
+          && request.resource.data.child_id == resource.data.child_id
+          && request.resource.data.family_id == familyId
+          && request.resource.data.status in ['approved', 'denied']
+          && request.resource.data.responded_by == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'responded_by', 'responded_at']);
+        allow delete: if false;
+      }
+    }
+
+    match /inviteCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.created_by == request.auth.uid
+        && getAfter(familyPath(request.resource.data.family_id)).data.created_by == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

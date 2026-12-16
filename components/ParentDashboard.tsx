@@ -17,9 +17,9 @@ import {
   Bell,
 } from 'lucide-react-native';
 import { useAuth } from '@/lib/auth-context';
-import { supabase } from '@/lib/supabase';
+import { getChildOverviews, listRequests } from '@/lib/data';
 import { Colors } from '@/lib/theme';
-import { Profile, Rule, FamilyMember, UsageSession } from '@/lib/types';
+import { Profile, Rule } from '@/lib/types';
 
 interface ChildOverview {
   profile: Profile;
@@ -35,64 +35,22 @@ export default function ParentDashboard() {
   const [refreshing, setRefreshing] = useState(false);
 
   const loadData = useCallback(async () => {
-    if (!family) return;
-    setLoading(true);
-
-    const { data: members } = await supabase
-      .from('family_members')
-      .select('*')
-      .eq('family_id', family.id)
-      .eq('role', 'child');
-
-    const childMembers = (members || []) as FamilyMember[];
-
-    const overviews: ChildOverview[] = [];
-    for (const member of childMembers) {
-      const { data: childProfile } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', member.user_id)
-        .maybeSingle();
-
-      const { data: rule } = await supabase
-        .from('rules')
-        .select('*')
-        .eq('child_id', member.user_id)
-        .maybeSingle();
-
-      const today = new Date();
-      const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).toISOString();
-
-      const { data: sessions } = await supabase
-        .from('usage_sessions')
-        .select('duration_minutes')
-        .eq('child_id', member.user_id)
-        .gte('started_at', todayStart);
-
-      const todayMinutes = (sessions || []).reduce(
-        (sum: number, s: UsageSession) => sum + s.duration_minutes,
-        0,
-      );
-
-      if (childProfile) {
-        overviews.push({
-          profile: childProfile as Profile,
-          rule: rule as Rule | null,
-          todayMinutes,
-        });
-      }
+    if (!family) {
+      setChildren([]);
+      setLoading(false);
+      return;
     }
-
-    setChildren(overviews);
-
-    const { data: reqs } = await supabase
-      .from('extension_requests')
-      .select('id')
-      .eq('family_id', family.id)
-      .eq('status', 'pending');
-
-    setPendingCount((reqs || []).length);
-    setLoading(false);
+    setLoading(true);
+    try {
+      const [overviews, requests] = await Promise.all([
+        getChildOverviews(family.id),
+        listRequests(family.id, true, ''),
+      ]);
+      setChildren(overviews);
+      setPendingCount(requests.filter((request) => request.status === 'pending').length);
+    } finally {
+      setLoading(false);
+    }
   }, [family]);
 
   useEffect(() => {
@@ -150,6 +108,10 @@ export default function ParentDashboard() {
         </View>
       </View>
 
+      <Text style={styles.platformNote}>
+        Les temps affichés viennent des rapports Android synchronisés manuellement. Le client PC ne lit pas l’usage des logiciels Windows.
+      </Text>
+
       <Text style={styles.sectionTitle}>Mes enfants</Text>
 
       {children.length === 0 ? (
@@ -186,12 +148,12 @@ export default function ParentDashboard() {
                   {isPaused ? (
                     <View style={[styles.statusPill, styles.statusPaused]}>
                       <Pause size={12} color={Colors.neutral[0]} strokeWidth={2.5} />
-                      <Text style={styles.statusPillText}>En pause</Text>
+                      <Text style={styles.statusPillText}>Alertes en pause</Text>
                     </View>
                   ) : (
                     <View style={[styles.statusPill, styles.statusActive]}>
                       <Play size={12} color={Colors.neutral[0]} strokeWidth={2.5} />
-                      <Text style={styles.statusPillText}>Actif</Text>
+                      <Text style={styles.statusPillText}>Règles visibles</Text>
                     </View>
                   )}
                 </View>
@@ -231,7 +193,7 @@ export default function ParentDashboard() {
                     <View style={styles.ruleChip}>
                       <ShieldCheck size={14} color={Colors.neutral[600]} strokeWidth={2} />
                       <Text style={styles.ruleChipText}>
-                        {child.rule!.blocked_apps.length} bloquée(s)
+                        {child.rule!.blocked_apps.length} à limiter
                       </Text>
                     </View>
                   )}
@@ -271,6 +233,7 @@ const styles = StyleSheet.create({
     borderRadius: 20, borderWidth: 1, borderColor: Colors.success[100],
   },
   badgeText: { fontSize: 13, fontWeight: '600', color: Colors.success[700] },
+  platformNote: { fontSize: 12, color: Colors.neutral[500], lineHeight: 18, marginTop: -10, marginBottom: 20, paddingHorizontal: 3 },
   statsRow: { flexDirection: 'row', gap: 12, marginBottom: 24 },
   statCard: {
     flex: 1, backgroundColor: Colors.neutral[0], borderRadius: 16, padding: 16,

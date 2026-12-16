@@ -1,14 +1,23 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { Session, User } from '@supabase/supabase-js';
-import { supabase } from './supabase';
-import { Profile, Family, UserRole } from './types';
+import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut as firebaseSignOut,
+  type User,
+} from 'firebase/auth';
+import { collection, doc, updateDoc, writeBatch } from 'firebase/firestore';
+import { getRandomBytesAsync } from 'expo-crypto';
+import { auth, db } from './firebase';
+import { getFamily, getProfile, hasFamilyMembership } from './data';
+import { Family, Profile, UserRole } from './types';
 
 interface AuthContextType {
-  session: Session | null;
   user: User | null;
   profile: Profile | null;
   family: Family | null;
   loading: boolean;
+  firebaseReady: boolean;
   signUp: (email: string, password: string, displayName: string, role: UserRole) => Promise<{ error: string | null }>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
@@ -16,78 +25,59 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const INVITE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+async function createInviteCode(): Promise<string> {
+  const bytes = await getRandomBytesAsync(10);
+  return Array.from(bytes, (byte) => INVITE_ALPHABET[byte % INVITE_ALPHABET.length]).join('');
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [family, setFamily] = useState<Family | null>(null);
   const [loading, setLoading] = useState(true);
 
   const loadProfileAndFamily = useCallback(async (userId: string) => {
-    const { data: profileData } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .maybeSingle();
-
-    setProfile(profileData as Profile | null);
-
-    if (profileData) {
-      const { data: memberData } = await supabase
-        .from('family_members')
-        .select('family_id')
-        .eq('user_id', userId)
-        .maybeSingle();
-
-      if (memberData) {
-        const { data: familyData } = await supabase
-          .from('families')
-          .select('*')
-          .eq('id', memberData.family_id)
-          .maybeSingle();
-        setFamily(familyData as Family | null);
-      } else {
+    let profileData = await getProfile(userId);
+    if (profileData?.family_id) {
+      const membershipExists = await hasFamilyMembership(profileData.family_id, userId);
+      if (!membershipExists) {
+        profileData = { ...profileData, family_id: null };
+        const database = db;
+        if (database) void updateDoc(doc(database, 'profiles', userId), { family_id: null }).catch(() => undefined);
         setFamily(null);
+      } else {
+        setFamily(await getFamily(profileData.family_id));
       }
     } else {
       setFamily(null);
     }
+    setProfile(profileData);
   }, []);
 
   useEffect(() => {
-    let mounted = true;
-
-    supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
-      if (!mounted) return;
-      setSession(currentSession);
-      if (currentSession?.user) {
-        loadProfileAndFamily(currentSession.user.id).finally(() => {
-          if (mounted) setLoading(false);
-        });
-      } else {
-        setLoading(false);
-      }
-    });
-
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession);
-      if (newSession?.user) {
+    if (!auth) {
+      setLoading(false);
+      return;
+    }
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setUser(currentUser);
+      if (currentUser) {
         setLoading(true);
-        (async () => {
-          await loadProfileAndFamily(newSession.user.id);
-          if (mounted) setLoading(false);
-        })();
+        try {
+          await loadProfileAndFamily(currentUser.uid);
+        } catch {
+          setProfile(null);
+          setFamily(null);
+        }
       } else {
         setProfile(null);
         setFamily(null);
-        setLoading(false);
       }
+      setLoading(false);
     });
-
-    return () => {
-      mounted = false;
-      authListener.subscription.unsubscribe();
-    };
+    return unsubscribe;
   }, [loadProfileAndFamily]);
 
   const signUp = useCallback(async (
@@ -96,74 +86,111 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     displayName: string,
     role: UserRole,
   ): Promise<{ error: string | null }> => {
-    const { data, error } = await supabase.auth.signUp({ email, password });
-    if (error) return { error: error.message };
-    if (!data.user) return { error: "Erreur lors de l'inscription" };
+    if (!auth || !db) return { error: 'Firebase n’est pas configuré. Consultez le fichier README.' };
+    try {
+      const credential = await createUserWithEmailAndPassword(auth, email, password);
+      const uid = credential.user.uid;
+      const createdAt = new Date().toISOString();
+      const batch = writeBatch(db);
+      const profileRef = doc(db, 'profiles', uid);
+      let familyId: string | null = null;
 
-    const { error: profileError } = await supabase.from('profiles').insert({
-      id: data.user.id,
-      email,
-      display_name: displayName,
-      role,
-    });
+      if (role === 'parent') {
+        const familyRef = doc(collection(db, 'families'));
+        familyId = familyRef.id;
+        const memberRef = doc(db, 'families', familyId, 'members', uid);
+        const inviteCode = await createInviteCode();
+        batch.set(familyRef, {
+          id: familyId,
+          name: `Famille de ${displayName}`,
+          invite_code: inviteCode,
+          created_by: uid,
+          created_at: createdAt,
+        });
+        batch.set(memberRef, {
+          id: uid,
+          family_id: familyId,
+          user_id: uid,
+          role: 'parent',
+          joined_by_code: '',
+          created_at: createdAt,
+        });
+        batch.set(doc(db, 'inviteCodes', inviteCode), {
+          family_id: familyId,
+          created_by: uid,
+          created_at: createdAt,
+        });
+      }
 
-    if (profileError) return { error: profileError.message };
-
-    // If parent, create a family
-    if (role === 'parent') {
-      const { data: familyData, error: familyError } = await supabase.from('families').insert({
-        name: `Famille de ${displayName}`,
-        created_by: data.user.id,
-      }).select().single();
-
-      if (familyError) return { error: familyError.message };
-
-      const { error: memberError } = await supabase.from('family_members').insert({
-        family_id: familyData.id,
-        user_id: data.user.id,
-        role: 'parent',
+      batch.set(profileRef, {
+        id: uid,
+        email: credential.user.email ?? email,
+        display_name: displayName,
+        role,
+        family_id: familyId,
+        avatar_url: null,
+        created_at: createdAt,
       });
-
-      if (memberError) return { error: memberError.message };
+      await batch.commit();
+      await loadProfileAndFamily(uid);
+      return { error: null };
+    } catch (error) {
+      return { error: firebaseErrorMessage(error) };
     }
-
-    return { error: null };
-  }, []);
+  }, [loadProfileAndFamily]);
 
   const signIn = useCallback(async (
     email: string,
     password: string,
   ): Promise<{ error: string | null }> => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) return { error: error.message };
-    return { error: null };
+    if (!auth) return { error: 'Firebase n’est pas configuré. Consultez le fichier README.' };
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      return { error: null };
+    } catch (error) {
+      return { error: firebaseErrorMessage(error) };
+    }
   }, []);
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
+    if (auth) await firebaseSignOut(auth);
     setProfile(null);
     setFamily(null);
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    if (session?.user) {
-      await loadProfileAndFamily(session.user.id);
-    }
-  }, [session, loadProfileAndFamily]);
+    if (user) await loadProfileAndFamily(user.uid);
+  }, [user, loadProfileAndFamily]);
 
-  const value: AuthContextType = {
-    session,
-    user: session?.user ?? null,
-    profile,
-    family,
-    loading,
-    signUp,
-    signIn,
-    signOut,
-    refreshProfile,
+  return (
+    <AuthContext.Provider value={{
+      user,
+      profile,
+      family,
+      loading,
+      firebaseReady: Boolean(auth && db),
+      signUp,
+      signIn,
+      signOut,
+      refreshProfile,
+    }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+function firebaseErrorMessage(error: unknown): string {
+  const code = typeof error === 'object' && error && 'code' in error ? String(error.code) : '';
+  const friendly: Record<string, string> = {
+    'auth/email-already-in-use': 'Cette adresse email est déjà utilisée.',
+    'auth/invalid-email': 'L’adresse email semble invalide.',
+    'auth/invalid-credential': 'Email ou mot de passe incorrect.',
+    'auth/weak-password': 'Choisissez un mot de passe d’au moins 6 caractères.',
+    'auth/too-many-requests': 'Trop de tentatives. Réessayez plus tard.',
+    'permission-denied': 'Firebase a refusé l’opération. Vérifiez les règles Firestore.',
   };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  if (friendly[code]) return friendly[code];
+  return error instanceof Error ? error.message : 'Une erreur est survenue.';
 }
 
 export function useAuth() {

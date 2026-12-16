@@ -5,6 +5,7 @@ export interface Profile {
   email: string;
   display_name: string;
   role: UserRole;
+  family_id: string | null;
   avatar_url: string | null;
   created_at: string;
 }
@@ -23,6 +24,7 @@ export interface FamilyMember {
   user_id: string;
   role: UserRole;
   created_at: string;
+  joined_by_code?: string;
 }
 
 export interface Rule {
@@ -37,15 +39,21 @@ export interface Rule {
   updated_at: string;
 }
 
-export interface UsageSession {
+export interface AppUsage {
+  package_name: string;
+  app_name: string;
+  minutes: number;
+}
+
+export interface UsageDay {
   id: string;
   child_id: string;
   family_id: string;
-  app_name: string;
-  started_at: string;
-  ended_at: string | null;
-  duration_minutes: number;
-  created_at: string;
+  date: string;
+  total_minutes: number;
+  by_package: AppUsage[];
+  source: 'android' | 'manual';
+  updated_at: string;
 }
 
 export interface ExtensionRequest {

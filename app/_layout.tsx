@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Stack, useRouter, useRootNavigationState } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { Platform, View, ActivityIndicator, StyleSheet } from 'react-native';
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 import { AuthProvider, useAuth } from '@/lib/auth-context';
 import {
@@ -11,14 +12,13 @@ import {
   Inter_700Bold,
 } from '@expo-google-fonts/inter';
 import * as SplashScreen from 'expo-splash-screen';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { Colors } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
 
 function AppContent() {
   useFrameworkReady();
-  const { session, loading } = useAuth();
+  const { user, loading } = useAuth();
   const router = useRouter();
   const navigationState = useRootNavigationState();
 
@@ -30,26 +30,20 @@ function AppContent() {
   });
 
   useEffect(() => {
-    if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync();
-    }
+    if (fontsLoaded || fontError) SplashScreen.hideAsync();
   }, [fontsLoaded, fontError]);
 
   useEffect(() => {
-    if (!navigationState?.key) return;
-    if (loading) return;
+    if (Platform.OS !== 'web' || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  }, []);
 
-    if (session) {
-      router.replace('/(tabs)');
-    } else {
-      router.replace('/auth');
-    }
-  }, [session, loading, navigationState?.key]);
+  useEffect(() => {
+    if (!navigationState?.key || loading) return;
+    router.replace(user ? '/(tabs)' : '/auth');
+  }, [user, loading, navigationState?.key]);
 
-  if (!fontsLoaded && !fontError) {
-    return null;
-  }
-
+  if (!fontsLoaded && !fontError) return null;
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -63,6 +57,7 @@ function AppContent() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="auth" />
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="join-family" />
         <Stack.Screen name="+not-found" />
       </Stack>
       <StatusBar style="auto" />

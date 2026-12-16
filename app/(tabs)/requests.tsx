@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import {
   Clock,
@@ -16,9 +17,9 @@ import {
   Send,
 } from 'lucide-react-native';
 import { useAuth } from '@/lib/auth-context';
-import { supabase } from '@/lib/supabase';
+import { getProfilesByIds, listRequests, respondToRequest } from '@/lib/data';
 import { Colors } from '@/lib/theme';
-import { ExtensionRequest, Profile, FamilyMember } from '@/lib/types';
+import { ExtensionRequest, Profile } from '@/lib/types';
 
 interface RequestWithProfile extends ExtensionRequest {
   childProfile?: Profile;
@@ -33,39 +34,21 @@ export default function RequestsScreen() {
   const [childProfiles, setChildProfiles] = useState<Record<string, Profile>>({});
 
   const loadRequests = useCallback(async () => {
-    if (!family) return;
+    if (!family || !user) {
+      setRequests([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
-
-    let query = supabase
-      .from('extension_requests')
-      .select('*')
-      .eq('family_id', family.id)
-      .order('created_at', { ascending: false });
-
-    if (!isParent && user) {
-      query = query.eq('child_id', user.id);
-    }
-
-    const { data } = await query;
-    const allRequests = (data || []) as ExtensionRequest[];
-
-    // Load child profiles for parent view
-    if (isParent) {
-      const childIds = [...new Set(allRequests.map((r) => r.child_id))];
-      const profilesMap: Record<string, Profile> = {};
-      for (const childId of childIds) {
-        const { data: p } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', childId)
-          .maybeSingle();
-        if (p) profilesMap[childId] = p as Profile;
+    try {
+      const allRequests = await listRequests(family.id, isParent, user.uid);
+      if (isParent) {
+        setChildProfiles(await getProfilesByIds([...new Set(allRequests.map((request) => request.child_id))]));
       }
-      setChildProfiles(profilesMap);
+      setRequests(allRequests);
+    } finally {
+      setLoading(false);
     }
-
-    setRequests(allRequests);
-    setLoading(false);
   }, [family, isParent, user]);
 
   useEffect(() => {
@@ -79,18 +62,12 @@ export default function RequestsScreen() {
   };
 
   const handleRespond = async (requestId: string, status: 'approved' | 'denied') => {
-    if (!user) return;
-    const { error } = await supabase
-      .from('extension_requests')
-      .update({
-        status,
-        responded_by: user.id,
-        responded_at: new Date().toISOString(),
-      })
-      .eq('id', requestId);
-
-    if (!error) {
-      loadRequests();
+    if (!user || !family) return;
+    try {
+      await respondToRequest(requestId, family.id, user.uid, status);
+      await loadRequests();
+    } catch (error) {
+      Alert.alert('Erreur', error instanceof Error ? error.message : 'Impossible de répondre à la demande.');
     }
   };
 

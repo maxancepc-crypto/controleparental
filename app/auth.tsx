@@ -19,7 +19,7 @@ import { UserRole } from '@/lib/types';
 type Mode = 'signin' | 'signup';
 
 export default function AuthScreen() {
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, firebaseReady } = useAuth();
   const [mode, setMode] = useState<Mode>('signin');
   const [role, setRole] = useState<UserRole>('parent');
   const [email, setEmail] = useState('');
@@ -74,8 +74,8 @@ export default function AuthScreen() {
             <View style={styles.logoCircle}>
               <Shield size={40} color={Colors.neutral[0]} strokeWidth={2} />
             </View>
-            <Text style={styles.appName}>SafeGuard</Text>
-            <Text style={styles.tagline}>Contrôle parental intelligent</Text>
+            <Text style={styles.appName}>Parental Control</Text>
+            <Text style={styles.tagline}>Des règles claires, en famille</Text>
           </View>
 
           {/* Card */}
@@ -192,6 +192,14 @@ export default function AuthScreen() {
               </View>
             </View>
 
+            {!firebaseReady && (
+              <View style={styles.configNotice}>
+                <Text style={styles.configNoticeText}>
+                  Firebase n’est pas configuré. Copiez .env.example en .env.local, renseignez votre projet Firebase puis relancez l’application.
+                </Text>
+              </View>
+            )}
+
             {/* Error */}
             {error && (
               <View style={styles.errorBox}>
@@ -203,7 +211,7 @@ export default function AuthScreen() {
             <TouchableOpacity
               style={styles.submitButton}
               onPress={handleSubmit}
-              disabled={busy}
+              disabled={busy || !firebaseReady}
             >
               {busy ? (
                 <ActivityIndicator color={Colors.neutral[0]} />
@@ -367,6 +375,20 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     borderWidth: 1,
     borderColor: Colors.error[100],
+  },
+  configNotice: {
+    backgroundColor: Colors.warning[50],
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: Colors.warning[100],
+  },
+  configNoticeText: {
+    fontSize: 13,
+    color: Colors.neutral[700],
+    textAlign: 'center',
+    lineHeight: 19,
   },
   errorText: {
     fontSize: 14,

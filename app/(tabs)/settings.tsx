@@ -1,185 +1,147 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Alert,
-} from 'react-native';
-import {
-  User,
-  Bell,
-  Shield,
-  LogOut,
-  ChevronRight,
-  Info,
-  KeyRound,
-  Users,
-} from 'lucide-react-native';
-import { useAuth } from '@/lib/auth-context';
-import { Colors } from '@/lib/theme';
+import React from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
+import { UserRound, Users, KeyRound, LogOut, Unlink, ShieldCheck, Info, ChevronRight } from 'lucide-react-native';
+import { useAuth } from '@/lib/auth-context';
+import { leaveFamily } from '@/lib/data';
+import { Colors } from '@/lib/theme';
 
 export default function SettingsScreen() {
-  const { profile, family, signOut } = useAuth();
+  const { profile, family, user, signOut, refreshProfile } = useAuth();
   const router = useRouter();
 
   const handleSignOut = () => {
-    Alert.alert('Déconnexion', 'Voulez-vous vraiment vous déconnecter ?', [
+    Alert.alert('Se déconnecter', 'La session Firebase sera fermée sur cet appareil.', [
       { text: 'Annuler', style: 'cancel' },
-      { text: 'Déconnecter', style: 'destructive', onPress: () => signOut() },
+      { text: 'Déconnecter', style: 'destructive', onPress: () => void signOut() },
     ]);
+  };
+
+  const handleLeaveFamily = () => {
+    if (!family || !user) return;
+    Alert.alert(
+      'Dissocier ce compte ?',
+      'Le lien familial et l’accès parent aux futurs rapports seront retirés. Les anciennes données restent sur Firebase selon les règles du projet.',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Dissocier',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await leaveFamily(family.id, user.uid);
+              await refreshProfile();
+            } catch (error) {
+              Alert.alert('Dissociation impossible', error instanceof Error ? error.message : 'Réessayez plus tard.');
+            }
+          },
+        },
+      ],
+    );
   };
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      {/* Profile header */}
-      <View style={styles.profileHeader}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>
-            {profile?.display_name.charAt(0).toUpperCase() ?? '?'}
-          </Text>
-        </View>
-        <Text style={styles.profileName}>{profile?.display_name}</Text>
-        <Text style={styles.profileEmail}>{profile?.email}</Text>
-        <View style={[styles.roleBadge, profile?.role === 'parent' ? styles.roleParent : styles.roleChild]}>
-          <User size={14} color={Colors.neutral[0]} strokeWidth={2} />
-          <Text style={styles.roleBadgeText}>
-            {profile?.role === 'parent' ? 'Parent' : 'Enfant'}
-          </Text>
+      <Text style={styles.title}>Réglages</Text>
+      <View style={styles.profileCard}>
+        <View style={styles.avatar}><Text style={styles.avatarText}>{profile?.display_name?.charAt(0).toUpperCase() ?? '?'}</Text></View>
+        <Text style={styles.profileName}>{profile?.display_name ?? 'Compte'}</Text>
+        <Text style={styles.profileEmail}>{profile?.email ?? user?.email}</Text>
+        <View style={[styles.roleBadge, profile?.role === 'parent' ? styles.parentBadge : styles.childBadge]}>
+          <UserRound size={14} color={Colors.neutral[0]} />
+          <Text style={styles.roleText}>{profile?.role === 'parent' ? 'Parent' : 'Enfant'}</Text>
         </View>
       </View>
 
-      {/* Family section */}
-      {family && (
+      {family ? (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Famille</Text>
+          <Text style={styles.sectionTitle}>Famille associée</Text>
           <View style={styles.card}>
             <View style={styles.row}>
-              <Users size={20} color={Colors.primary[600]} strokeWidth={2} />
-              <View style={styles.rowContent}>
-                <Text style={styles.rowLabel}>Nom de la famille</Text>
-                <Text style={styles.rowValue}>{family.name}</Text>
-              </View>
+              <Users size={19} color={Colors.primary[700]} />
+              <View style={styles.rowContent}><Text style={styles.rowLabel}>Nom</Text><Text style={styles.rowValue}>{family.name}</Text></View>
             </View>
-            <View style={styles.divider} />
-            <View style={styles.row}>
-              <KeyRound size={20} color={Colors.primary[600]} strokeWidth={2} />
-              <View style={styles.rowContent}>
-                <Text style={styles.rowLabel}>Code d'invitation</Text>
-                <Text style={styles.rowCode}>{family.invite_code}</Text>
+            {profile?.role === 'parent' ? (
+              <View style={[styles.row, styles.divided]}>
+                <KeyRound size={19} color={Colors.primary[700]} />
+                <View style={styles.rowContent}><Text style={styles.rowLabel}>Code familial</Text><Text style={styles.code}>{family.invite_code}</Text></View>
               </View>
-            </View>
+            ) : (
+              <TouchableOpacity style={[styles.row, styles.divided]} onPress={handleLeaveFamily}>
+                <Unlink size={19} color={Colors.error[600]} />
+                <View style={styles.rowContent}><Text style={[styles.rowLabel, { color: Colors.error[600] }]}>Dissocier de la famille</Text><Text style={styles.rowValue}>Retire le lien parent-enfant</Text></View>
+                <ChevronRight size={18} color={Colors.neutral[300]} />
+              </TouchableOpacity>
+            )}
           </View>
         </View>
-      )}
-
-      {/* Join family (child without family) */}
-      {!family && profile?.role === 'child' && (
+      ) : profile?.role === 'child' ? (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Famille</Text>
-          <TouchableOpacity
-            style={styles.card}
-            onPress={() => router.push('/join-family')}
-          >
-            <View style={styles.row}>
-              <Users size={20} color={Colors.primary[600]} strokeWidth={2} />
-              <View style={styles.rowContent}>
-                <Text style={styles.rowLabel}>Rejoindre une famille</Text>
-                <Text style={styles.rowValue}>Entrez le code d'invitation</Text>
-              </View>
-              <ChevronRight size={20} color={Colors.neutral[300]} strokeWidth={2} />
-            </View>
+          <TouchableOpacity style={styles.card} onPress={() => router.push('/join-family')}>
+            <View style={styles.row}><Users size={19} color={Colors.primary[700]} /><View style={styles.rowContent}><Text style={styles.rowLabel}>Rejoindre une famille</Text><Text style={styles.rowValue}>Saisis le code familial donné par ton parent</Text></View><ChevronRight size={18} color={Colors.neutral[300]} /></View>
           </TouchableOpacity>
         </View>
-      )}
+      ) : null}
 
-      {/* Preferences */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Préférences</Text>
+        <Text style={styles.sectionTitle}>Données et transparence</Text>
         <View style={styles.card}>
           <View style={styles.row}>
-            <Bell size={20} color={Colors.neutral[600]} strokeWidth={2} />
+            <ShieldCheck size={19} color={Colors.primary[700]} />
             <View style={styles.rowContent}>
-              <Text style={styles.rowLabel}>Notifications</Text>
-              <Text style={styles.rowValue}>Alertes de temps et demandes</Text>
+              <Text style={styles.rowLabel}>Suivi visible et contrôlable</Text>
+              <Text style={styles.rowValue}>Android demande l’accès aux statistiques dans les réglages du système. La synchronisation se fait à la demande.</Text>
             </View>
-            <ChevronRight size={20} color={Colors.neutral[300]} strokeWidth={2} />
           </View>
-          <View style={styles.divider} />
-          <View style={styles.row}>
-            <Shield size={20} color={Colors.neutral[600]} strokeWidth={2} />
+          <View style={[styles.row, styles.divided]}>
+            <Info size={19} color={Colors.primary[700]} />
             <View style={styles.rowContent}>
-              <Text style={styles.rowLabel}>Confidentialité</Text>
-              <Text style={styles.rowValue}>Données et sécurité</Text>
+              <Text style={styles.rowLabel}>Ce que l’application ne collecte pas</Text>
+              <Text style={styles.rowValue}>Messages, frappes clavier, captures cachées, contenu de pages et position ne sont pas suivis.</Text>
             </View>
-            <ChevronRight size={20} color={Colors.neutral[300]} strokeWidth={2} />
           </View>
         </View>
       </View>
 
-      {/* About */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>À propos</Text>
         <View style={styles.card}>
-          <View style={styles.row}>
-            <Info size={20} color={Colors.neutral[600]} strokeWidth={2} />
-            <View style={styles.rowContent}>
-              <Text style={styles.rowLabel}>SafeGuard</Text>
-              <Text style={styles.rowValue}>Version 1.0.0</Text>
-            </View>
-          </View>
+          <View style={styles.row}><ShieldCheck size={19} color={Colors.primary[700]} /><View style={styles.rowContent}><Text style={styles.rowLabel}>Parental Control</Text><Text style={styles.rowValue}>MVP familial · version 0.1.0</Text></View></View>
         </View>
       </View>
 
-      {/* Sign out */}
       <TouchableOpacity style={styles.signOutButton} onPress={handleSignOut}>
-        <LogOut size={20} color={Colors.error[600]} strokeWidth={2} />
-        <Text style={styles.signOutText}>Se déconnecter</Text>
+        <LogOut size={19} color={Colors.error[600]} /><Text style={styles.signOutText}>Se déconnecter</Text>
       </TouchableOpacity>
-
-      <Text style={styles.footer}>SafeGuard — Contrôle parental</Text>
+      <Text style={styles.footer}>Un cadre clair, sans surveillance cachée.</Text>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.neutral[50] },
-  content: { padding: 20, paddingBottom: 32 },
-  profileHeader: { alignItems: 'center', marginBottom: 32, paddingTop: 20 },
-  avatar: {
-    width: 80, height: 80, borderRadius: 40, backgroundColor: Colors.primary[600],
-    justifyContent: 'center', alignItems: 'center', marginBottom: 14,
-  },
-  avatarText: { fontSize: 32, fontWeight: '700', color: Colors.neutral[0] },
-  profileName: { fontSize: 22, fontWeight: '700', color: Colors.neutral[900] },
-  profileEmail: { fontSize: 14, color: Colors.neutral[400], marginTop: 4 },
-  roleBadge: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, marginTop: 12,
-  },
-  roleParent: { backgroundColor: Colors.primary[600] },
-  roleChild: { backgroundColor: Colors.accent[500] },
-  roleBadgeText: { fontSize: 13, fontWeight: '600', color: Colors.neutral[0] },
-  section: { marginBottom: 24 },
-  sectionTitle: { fontSize: 14, fontWeight: '600', color: Colors.neutral[500], marginBottom: 8, paddingHorizontal: 4 },
-  card: {
-    backgroundColor: Colors.neutral[0], borderRadius: 16, overflow: 'hidden',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06,
-    shadowRadius: 8, elevation: 2,
-  },
-  row: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 14 },
+  content: { padding: 20, paddingBottom: 36, maxWidth: 840, width: '100%', alignSelf: 'center' },
+  title: { fontSize: 26, fontWeight: '700', color: Colors.neutral[900], marginBottom: 18 },
+  profileCard: { backgroundColor: Colors.neutral[0], borderRadius: 20, alignItems: 'center', padding: 22, marginBottom: 24, borderWidth: 1, borderColor: Colors.neutral[100] },
+  avatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: Colors.primary[600], justifyContent: 'center', alignItems: 'center', marginBottom: 10 },
+  avatarText: { fontSize: 26, fontWeight: '700', color: Colors.neutral[0] },
+  profileName: { fontSize: 20, fontWeight: '700', color: Colors.neutral[900] },
+  profileEmail: { fontSize: 13, color: Colors.neutral[500], marginTop: 3 },
+  roleBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, marginTop: 10 },
+  parentBadge: { backgroundColor: Colors.primary[700] },
+  childBadge: { backgroundColor: Colors.accent[600] },
+  roleText: { fontSize: 12, fontWeight: '700', color: Colors.neutral[0] },
+  section: { marginBottom: 20 },
+  sectionTitle: { fontSize: 13, fontWeight: '700', color: Colors.neutral[500], marginBottom: 8, paddingHorizontal: 4 },
+  card: { backgroundColor: Colors.neutral[0], borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: Colors.neutral[100] },
+  row: { flexDirection: 'row', alignItems: 'flex-start', padding: 16, gap: 12 },
   rowContent: { flex: 1 },
-  rowLabel: { fontSize: 15, fontWeight: '500', color: Colors.neutral[900] },
-  rowValue: { fontSize: 13, color: Colors.neutral[400], marginTop: 2 },
-  rowCode: { fontSize: 18, fontWeight: '700', color: Colors.primary[600], letterSpacing: 2, marginTop: 2 },
-  divider: { height: 1, backgroundColor: Colors.neutral[100], marginLeft: 50 },
-  signOutButton: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: Colors.error[50], paddingVertical: 16, borderRadius: 14,
-    borderWidth: 1, borderColor: Colors.error[100], marginTop: 8,
-  },
-  signOutText: { fontSize: 16, fontWeight: '600', color: Colors.error[600] },
-  footer: { fontSize: 13, color: Colors.neutral[400], textAlign: 'center', marginTop: 24 },
+  rowLabel: { fontSize: 14, fontWeight: '600', color: Colors.neutral[900] },
+  rowValue: { fontSize: 12, color: Colors.neutral[500], marginTop: 3, lineHeight: 18 },
+  code: { fontSize: 16, fontWeight: '700', letterSpacing: 2, color: Colors.primary[700], marginTop: 4 },
+  divided: { borderTopWidth: 1, borderTopColor: Colors.neutral[100] },
+  signOutButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: Colors.error[50], paddingVertical: 15, borderRadius: 14, borderWidth: 1, borderColor: Colors.error[100] },
+  signOutText: { fontSize: 15, fontWeight: '700', color: Colors.error[600] },
+  footer: { fontSize: 12, color: Colors.neutral[400], textAlign: 'center', marginTop: 18 },
 });

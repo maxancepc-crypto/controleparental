@@ -24,9 +24,9 @@ import {
   Settings2,
 } from 'lucide-react-native';
 import { useAuth } from '@/lib/auth-context';
-import { supabase } from '@/lib/supabase';
+import { getChildOverviews, removeChild, saveRule } from '@/lib/data';
 import { Colors } from '@/lib/theme';
-import { Profile, Rule, FamilyMember } from '@/lib/types';
+import { Profile, Rule } from '@/lib/types';
 
 interface ChildItem {
   profile: Profile;
@@ -41,41 +41,18 @@ export default function ChildrenScreen() {
   const [editingChild, setEditingChild] = useState<ChildItem | null>(null);
 
   const loadChildren = useCallback(async () => {
-    if (!family) return;
-    setLoading(true);
-
-    const { data: members } = await supabase
-      .from('family_members')
-      .select('*')
-      .eq('family_id', family.id)
-      .eq('role', 'child');
-
-    const childMembers = (members || []) as FamilyMember[];
-    const items: ChildItem[] = [];
-
-    for (const member of childMembers) {
-      const { data: childProfile } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', member.user_id)
-        .maybeSingle();
-
-      const { data: rule } = await supabase
-        .from('rules')
-        .select('*')
-        .eq('child_id', member.user_id)
-        .maybeSingle();
-
-      if (childProfile) {
-        items.push({
-          profile: childProfile as Profile,
-          rule: rule as Rule | null,
-        });
-      }
+    if (!family) {
+      setChildren([]);
+      setLoading(false);
+      return;
     }
-
-    setChildren(items);
-    setLoading(false);
+    setLoading(true);
+    try {
+      const items = await getChildOverviews(family.id);
+      setChildren(items.map(({ profile, rule }) => ({ profile, rule })));
+    } finally {
+      setLoading(false);
+    }
   }, [family]);
 
   useEffect(() => {
@@ -98,15 +75,13 @@ export default function ChildrenScreen() {
           text: 'Retirer',
           style: 'destructive',
           onPress: async () => {
-            if (child.rule) {
-              await supabase.from('rules').delete().eq('child_id', child.profile.id);
+            if (!family) return;
+            try {
+              await removeChild(family.id, child.profile.id);
+              await loadChildren();
+            } catch (error) {
+              Alert.alert('Erreur', error instanceof Error ? error.message : 'Impossible de retirer cet enfant.');
             }
-            await supabase
-              .from('family_members')
-              .delete()
-              .eq('family_id', family?.id)
-              .eq('user_id', child.profile.id);
-            loadChildren();
           },
         },
       ],
@@ -129,7 +104,7 @@ export default function ChildrenScreen() {
     >
       <Text style={styles.title}>Gestion des enfants</Text>
       <Text style={styles.subtitle}>
-        Configurez les règles de contrôle parental pour chaque enfant
+        Configurez des repères de temps visibles par toute la famille. Ils ne verrouillent pas les appareils.
       </Text>
 
       {children.length === 0 ? (
@@ -185,7 +160,7 @@ export default function ChildrenScreen() {
                     <View style={styles.ruleChip}>
                       <ShieldCheck size={14} color={Colors.neutral[600]} strokeWidth={2} />
                       <Text style={styles.ruleChipText}>
-                        {child.rule.blocked_apps.length} bloquée(s)
+                        {child.rule.blocked_apps.length} à limiter
                       </Text>
                     </View>
                   )}
@@ -271,38 +246,20 @@ function EditRulesModal({ child, familyId, onClose, onSaved }: EditModalProps) {
       return;
     }
 
-    const payload = {
-      child_id: child.profile.id,
-      family_id: familyId,
+    try {
+      await saveRule(familyId, child.profile.id, {
       daily_limit_minutes: limitNum,
       bedtime_start: bedtimeStart,
       bedtime_end: bedtimeEnd,
       blocked_apps: blockedApps,
       is_paused: isPaused,
-      updated_at: new Date().toISOString(),
-    };
-
-    if (child.rule) {
-      const { error } = await supabase
-        .from('rules')
-        .update(payload)
-        .eq('child_id', child.profile.id);
-      if (error) {
-        Alert.alert('Erreur', error.message);
-        setSaving(false);
-        return;
-      }
-    } else {
-      const { error } = await supabase.from('rules').insert(payload);
-      if (error) {
-        Alert.alert('Erreur', error.message);
-        setSaving(false);
-        return;
-      }
+      });
+      setSaving(false);
+      onSaved();
+    } catch (error) {
+      Alert.alert('Erreur', error instanceof Error ? error.message : 'Impossible d’enregistrer les règles.');
+      setSaving(false);
     }
-
-    setSaving(false);
-    onSaved();
   };
 
   return (
@@ -367,7 +324,7 @@ function EditRulesModal({ child, familyId, onClose, onSaved }: EditModalProps) {
             />
 
             {/* Blocked apps */}
-            <Text style={styles.modalLabel}>Applications bloquées</Text>
+            <Text style={styles.modalLabel}>Applications à limiter (repère)</Text>
             <View style={styles.appInputRow}>
               <TextInput
                 style={[styles.modalInput, { flex: 1 }]}
@@ -398,7 +355,7 @@ function EditRulesModal({ child, familyId, onClose, onSaved }: EditModalProps) {
               <View style={styles.pauseInfo}>
                 <Text style={styles.modalLabel}>Mettre en pause</Text>
                 <Text style={styles.pauseHint}>
-                  Bloque temporairement l'accès de l'enfant
+                  Met en pause les alertes affichées ici; aucun verrouillage système
                 </Text>
               </View>
               <Switch

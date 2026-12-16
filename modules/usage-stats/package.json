@@ -1,0 +1,15 @@
+{
+  "name": "@parental-control/usage-stats",
+  "version": "0.1.0",
+  "description": "Expo local module for explicitly authorized Android usage statistics",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "expo": {
+    "autolinking": {
+      "nativeModulesDir": "./android"
+    }
+  },
+  "peerDependencies": {
+    "expo": "*"
+  }
+}
