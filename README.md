@@ -5,7 +5,7 @@ Application originale d’accompagnement familial avec des espaces parent et enf
 ## Ce qui fonctionne dans ce MVP
 
 - Création de compte et connexion par email/mot de passe avec Firebase Authentication.
-- Création d’une famille par le parent, code d’invitation à partager, puis association volontaire d’un compte enfant.
+- Création d’une famille par le parent, code d’invitation à partager, puis association volontaire d’un compte enfant. Le code expire après 30 jours et le parent peut le renouveler depuis les réglages.
 - Écrans parent et enfant, profil et rôle visibles, règles familiales informatives, demandes de temps supplémentaires avec réponse parentale.
 - Rapport d’usage Android par application : autorisation spéciale accordée manuellement dans Android, lecture locale, puis envoi à Firebase uniquement après appui sur « Synchroniser mon usage ».
 - Déconnexion, dissociation côté enfant et retrait d’un enfant par le parent. Les règles Firestore limitent la lecture et les écritures aux membres concernés.
@@ -23,7 +23,7 @@ Application originale d’accompagnement familial avec des espaces parent et enf
 
 - Node.js compatible avec Expo 58 et npm.
 - Un projet Firebase que le propriétaire configure et contrôle.
-- Pour compiler l’application Android : Java/JDK, Android SDK et outils Gradle adaptés. Aucun APK signé n’est fourni dans ce dépôt à ce stade.
+- Pour compiler l’application Android : Java/JDK, Android SDK et outils Gradle adaptés. L’APK et la clé de signature ne sont pas inclus dans le dépôt.
 
 ## Configurer Firebase
 
@@ -40,7 +40,7 @@ Application originale d’accompagnement familial avec des espaces parent et enf
    `firebase.json` référence `firestore.rules` et `firestore.indexes.json`. Gardez les identifiants de projet dans votre environnement local ou votre configuration Firebase, pas dans un fichier commité.
 5. Vérifiez les domaines autorisés dans Firebase Authentication avant d’héberger la PWA.
 
-Les identifiants Firebase réels et la configuration d’hébergement ne sont pas fournis avec le dépôt; ils restent à renseigner par le propriétaire.
+La configuration Firebase réelle et la configuration d’hébergement ne sont pas incluses dans le dépôt. Les paramètres Firebase client sont intégrés aux versions construites et ne doivent pas contenir de secrets serveur.
 
 ## Développement et builds
 
@@ -74,7 +74,9 @@ cd android
 ./gradlew assembleDebug
 ```
 
-Le raccourci `npm run build:android` exécute un prebuild propre puis `assembleDebug`. Cet APK de développement nécessite le serveur Metro pour charger JavaScript. Pour un APK autonome de test, exécutez `./gradlew assembleRelease` : la configuration générée par défaut le signe avec une clé de débogage et il ne convient pas à une publication. La configuration Firebase `EXPO_PUBLIC_*` est intégrée au bundle client au moment du build : construisez à nouveau après avoir renseigné `.env.local`. Une publication Play Store nécessite une clé de signature de production et la vérification des exigences de distribution par le propriétaire. Aucun APK/AAB ni clé de signature de production n’est inclus dans le dépôt.
+Le raccourci `npm run build:android` exécute un prebuild propre puis `assembleDebug`. Cet APK de développement nécessite le serveur Metro pour charger JavaScript. Pour un APK release autonome, utilisez `npm run build:android:release`. Ce script exige que le keystore de production et ses paramètres soient fournis par l’environnement de build, refuse de poursuivre si la signature release n’est pas configurée, puis vérifie que le certificat réellement présent dans l’APK correspond au keystore attendu et n’est pas le certificat Android de débogage. N’utilisez pas directement `./gradlew assembleRelease` pour contourner cette vérification. La configuration Firebase `EXPO_PUBLIC_*` est intégrée au bundle client au moment du build : construisez à nouveau après avoir renseigné `.env.local`. Une publication Play Store nécessite la vérification des exigences de distribution par le propriétaire. Le dépôt ne contient aucune clé de signature, aucun APK ni aucun AAB; les sorties de build locales sont ignorées par Git.
+
+Le script attend les variables `ANDROID_RELEASE_STORE_FILE`, `ANDROID_RELEASE_STORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS` et `ANDROID_RELEASE_KEY_PASSWORD`, ainsi que `apksigner`, `keytool` et `openssl` dans le `PATH`. Après un clonage ou une modification des plugins natifs, exécutez d’abord `npm run prebuild:android`. Conservez le keystore et ses mots de passe en lieu sûr, hors du dépôt : la même clé est nécessaire pour signer les mises à jour de l’application.
 
 ## Usage Android et confidentialité
 
@@ -86,6 +88,6 @@ Les règles enregistrées sont des repères visibles, pas une promesse de contr�
 
 - `npm run typecheck` : vérifié.
 - `npx expo export --platform web` : export PWA vérifié; manifeste et service worker présents dans l’export.
-- `npx expo prebuild --platform android --no-install` et `npx expo export --platform android` : génération native et bundle JavaScript vérifiés.
-- Firebase n’a pas été configuré avec un projet réel; les règles n’ont donc pas été déployées ni testées contre les données du propriétaire.
-- L’APK n’a pas été compilé ou signé dans cet environnement.
+- `npx expo prebuild --platform android --no-install` : génération native et plugin de signature vérifiés; la compilation release est refusée sans configuration de signature.
+- Les règles Firestore ont été vérifiées avec les tests en émulateur. Une configuration réelle a également été testée par création et suppression de comptes synthétiques, sans données personnelles.
+- Les builds doivent être testés sur les appareils et navigateurs visés avant distribution.

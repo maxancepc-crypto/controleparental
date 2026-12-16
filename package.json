@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test:firestore": "npx --yes firebase-tools@latest emulators:exec --only firestore --project demo-parental-control \"node --test tests/firestore.rules.test.mjs\"",
     "build:android": "expo prebuild --platform android --clean && cd android && ./gradlew assembleDebug",
+    "build:android:release": "./scripts/build-android-release.sh",
     "prebuild:android": "expo prebuild --platform android --clean"
   },
   "dependencies": {

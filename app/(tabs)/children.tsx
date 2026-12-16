@@ -114,7 +114,7 @@ export default function ChildrenScreen() {
           <Text style={styles.emptyText}>
             Vos enfants doivent d'abord créer un compte enfant et rejoindre votre famille avec le code
             {' '}
-            <Text style={styles.emptyCode}>{family?.invite_code}</Text>
+            <Text style={styles.emptyCode}>{'Le code est disponible uniquement dans les réglages du parent.'}</Text>
           </Text>
         </View>
       ) : (

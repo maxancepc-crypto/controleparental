@@ -3,11 +3,11 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'rea
 import { useRouter } from 'expo-router';
 import { UserRound, Users, KeyRound, LogOut, Unlink, ShieldCheck, Info, ChevronRight } from 'lucide-react-native';
 import { useAuth } from '@/lib/auth-context';
-import { leaveFamily } from '@/lib/data';
+import { leaveFamily, rotateInviteCode } from '@/lib/data';
 import { Colors } from '@/lib/theme';
 
 export default function SettingsScreen() {
-  const { profile, family, user, signOut, refreshProfile } = useAuth();
+  const { profile, family, inviteCode, user, signOut, refreshProfile } = useAuth();
   const router = useRouter();
 
   const handleSignOut = () => {
@@ -17,6 +17,16 @@ export default function SettingsScreen() {
     ]);
   };
 
+  const handleRotateInvite = () => {
+    if (!family) return;
+    Alert.alert('Renouveler le code ?', 'L’ancien code sera immédiatement révoqué et le nouveau restera valable 30 jours.', [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Renouveler', style: 'destructive', onPress: async () => {
+        try { await rotateInviteCode(family.id); await refreshProfile(); }
+        catch (error) { Alert.alert('Renouvellement impossible', error instanceof Error ? error.message : 'Réessayez plus tard.'); }
+      } },
+    ]);
+  };
   const handleLeaveFamily = () => {
     if (!family || !user) return;
     Alert.alert(
@@ -62,10 +72,16 @@ export default function SettingsScreen() {
               <View style={styles.rowContent}><Text style={styles.rowLabel}>Nom</Text><Text style={styles.rowValue}>{family.name}</Text></View>
             </View>
             {profile?.role === 'parent' ? (
+              <>
               <View style={[styles.row, styles.divided]}>
                 <KeyRound size={19} color={Colors.primary[700]} />
-                <View style={styles.rowContent}><Text style={styles.rowLabel}>Code familial</Text><Text style={styles.code}>{family.invite_code}</Text></View>
+                <View style={styles.rowContent}><Text style={styles.rowLabel}>Code familial</Text><Text style={styles.code}>{inviteCode ?? 'Code expiré — faites-le tourner'}</Text><Text style={styles.rowValue}>Valable 30 jours · réservé à cet écran parent</Text></View>
               </View>
+              <TouchableOpacity style={[styles.row, styles.divided]} onPress={handleRotateInvite}>
+                <KeyRound size={19} color={Colors.error[600]} />
+                <View style={styles.rowContent}><Text style={[styles.rowLabel, { color: Colors.error[600] }]}>Renouveler le code</Text><Text style={styles.rowValue}>Révoque immédiatement l’ancien code</Text></View><ChevronRight size={18} color={Colors.neutral[300]} />
+              </TouchableOpacity>
+              </>
             ) : (
               <TouchableOpacity style={[styles.row, styles.divided]} onPress={handleLeaveFamily}>
                 <Unlink size={19} color={Colors.error[600]} />

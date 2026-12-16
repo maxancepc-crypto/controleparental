@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import {
   createUserWithEmailAndPassword,
+  deleteUser,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
@@ -9,13 +10,14 @@ import {
 import { collection, doc, updateDoc, writeBatch } from 'firebase/firestore';
 import { getRandomBytesAsync } from 'expo-crypto';
 import { auth, db } from './firebase';
-import { getFamily, getProfile, hasFamilyMembership } from './data';
+import { getCurrentInviteCode, getFamily, getProfile, hasFamilyMembership } from './data';
 import { Family, Profile, UserRole } from './types';
 
 interface AuthContextType {
   user: User | null;
   profile: Profile | null;
   family: Family | null;
+  inviteCode: string | null;
   loading: boolean;
   firebaseReady: boolean;
   signUp: (email: string, password: string, displayName: string, role: UserRole) => Promise<{ error: string | null }>;
@@ -28,7 +30,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const INVITE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 async function createInviteCode(): Promise<string> {
-  const bytes = await getRandomBytesAsync(10);
+  const bytes = await getRandomBytesAsync(16);
   return Array.from(bytes, (byte) => INVITE_ALPHABET[byte % INVITE_ALPHABET.length]).join('');
 }
 
@@ -36,44 +38,64 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [family, setFamily] = useState<Family | null>(null);
+  const [inviteCode, setInviteCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const authLoadGeneration = useRef(0);
 
   const loadProfileAndFamily = useCallback(async (userId: string) => {
+    const generation = ++authLoadGeneration.current;
+    const isCurrent = () => generation === authLoadGeneration.current;
     let profileData = await getProfile(userId);
+    if (!isCurrent()) return;
     if (profileData?.family_id) {
       const membershipExists = await hasFamilyMembership(profileData.family_id, userId);
+      if (!isCurrent()) return;
       if (!membershipExists) {
         profileData = { ...profileData, family_id: null };
         const database = db;
         if (database) void updateDoc(doc(database, 'profiles', userId), { family_id: null }).catch(() => undefined);
         setFamily(null);
+        setInviteCode(null);
       } else {
-        setFamily(await getFamily(profileData.family_id));
+        const loadedFamily = await getFamily(profileData.family_id);
+        if (!isCurrent()) return;
+        setFamily(loadedFamily);
+        const loadedInviteCode = profileData.role === 'parent' ? await getCurrentInviteCode(profileData.family_id) : null;
+        if (!isCurrent()) return;
+        setInviteCode(loadedInviteCode);
       }
     } else {
       setFamily(null);
+      setInviteCode(null);
     }
     setProfile(profileData);
   }, []);
 
   useEffect(() => {
-    if (!auth) {
+    const currentAuth = auth;
+    if (!currentAuth) {
       setLoading(false);
       return;
     }
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+    const unsubscribe = onAuthStateChanged(currentAuth, async (currentUser) => {
+      const callbackGeneration = ++authLoadGeneration.current;
       setUser(currentUser);
       if (currentUser) {
         setLoading(true);
         try {
           await loadProfileAndFamily(currentUser.uid);
+          if (callbackGeneration !== authLoadGeneration.current && currentAuth.currentUser?.uid !== currentUser.uid) return;
         } catch {
+          if (callbackGeneration !== authLoadGeneration.current && currentAuth.currentUser?.uid !== currentUser.uid) return;
           setProfile(null);
           setFamily(null);
+          setInviteCode(null);
         }
       } else {
+        if (callbackGeneration !== authLoadGeneration.current) return;
         setProfile(null);
         setFamily(null);
+        setInviteCode(null);
       }
       setLoading(false);
     });
@@ -87,9 +109,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     role: UserRole,
   ): Promise<{ error: string | null }> => {
     if (!auth || !db) return { error: 'Firebase n’est pas configuré. Consultez le fichier README.' };
+    let createdUid: string | null = null;
+    let firestoreCommitted = false;
     try {
       const credential = await createUserWithEmailAndPassword(auth, email, password);
       const uid = credential.user.uid;
+      createdUid = uid;
       const createdAt = new Date().toISOString();
       const batch = writeBatch(db);
       const profileRef = doc(db, 'profiles', uid);
@@ -103,7 +128,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         batch.set(familyRef, {
           id: familyId,
           name: `Famille de ${displayName}`,
-          invite_code: inviteCode,
           created_by: uid,
           created_at: createdAt,
         });
@@ -112,13 +136,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           family_id: familyId,
           user_id: uid,
           role: 'parent',
-          joined_by_code: '',
           created_at: createdAt,
         });
+        const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
         batch.set(doc(db, 'inviteCodes', inviteCode), {
-          family_id: familyId,
-          created_by: uid,
-          created_at: createdAt,
+          code: inviteCode, family_id: familyId, created_by: uid, created_at: createdAt,
+          expires_at: expiresAt,
+        });
+        batch.set(doc(db, 'families', familyId, 'private', 'invite'), {
+          family_id: familyId, code: inviteCode, created_by: uid, expires_at: expiresAt, updated_at: createdAt,
         });
       }
 
@@ -132,9 +158,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         created_at: createdAt,
       });
       await batch.commit();
+      firestoreCommitted = true;
       await loadProfileAndFamily(uid);
       return { error: null };
     } catch (error) {
+      // createUserWithEmailAndPassword réussit avant Firestore : éviter un compte Auth orphelin
+      // si la transaction d’initialisation est refusée ou échoue. Ne jamais supprimer un compte
+      // dont le batch a déjà été confirmé.
+      const currentAuthUser = auth.currentUser;
+      if (!firestoreCommitted && createdUid && currentAuthUser?.uid === createdUid) {
+        await deleteUser(currentAuthUser).catch(() => undefined);
+      }
       return { error: firebaseErrorMessage(error) };
     }
   }, [loadProfileAndFamily]);
@@ -156,6 +190,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (auth) await firebaseSignOut(auth);
     setProfile(null);
     setFamily(null);
+    setInviteCode(null);
   }, []);
 
   const refreshProfile = useCallback(async () => {
@@ -167,6 +202,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       profile,
       family,
+      inviteCode,
       loading,
       firebaseReady: Boolean(auth && db),
       signUp,

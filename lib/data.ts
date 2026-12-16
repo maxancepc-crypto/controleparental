@@ -12,6 +12,7 @@ import {
   where,
   writeBatch,
   type DocumentData,
+  Timestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { AppUsage, ExtensionRequest, Family, FamilyMember, Profile, Rule, UsageDay } from './types';
@@ -39,7 +40,6 @@ function familyFrom(data: DocumentData | undefined): Family | null {
   return {
     id: String(data.id ?? ''),
     name: String(data.name ?? 'Ma famille'),
-    invite_code: String(data.invite_code ?? ''),
     created_by: String(data.created_by ?? ''),
     created_at: String(data.created_at ?? ''),
   };
@@ -101,7 +101,7 @@ export async function getFamily(familyId: string): Promise<Family | null> {
 export async function joinFamily(userId: string, inviteCode: string): Promise<void> {
   const database = firestore();
   const code = inviteCode.trim().toUpperCase();
-  if (!code || code.length !== 10) throw new Error('Le code familial doit contenir 10 caractères.');
+  if (!code || code.length !== 16) throw new Error('Le code familial doit contenir 16 caractères.');
   const profileRef = doc(database, 'profiles', userId);
   const inviteRef = doc(database, 'inviteCodes', code);
   const createdAt = new Date().toISOString();
@@ -115,24 +115,68 @@ export async function joinFamily(userId: string, inviteCode: string): Promise<vo
     const current = profileSnapshot.data();
     if (current.role !== 'child') throw new Error('Seul un compte enfant peut rejoindre une famille.');
     if (current.family_id) throw new Error('Ce compte est déjà associé à une famille.');
-    if (!inviteSnapshot.exists()) throw new Error('Code familial invalide.');
-    const familyId = String(inviteSnapshot.data().family_id ?? '');
-    if (!familyId) throw new Error('Code familial invalide.');
+    if (!inviteSnapshot.exists()) throw new Error('Code familial invalide, expiré ou révoqué.');
+    const invite = inviteSnapshot.data();
+    const familyId = String(invite.family_id ?? '');
+    if (!familyId || invite.code !== code || !invite.expires_at || invite.expires_at.toMillis() <= Date.now() || invite.revoked_at) {
+      throw new Error('Code familial invalide, expiré ou révoqué.');
+    }
     const memberRef = doc(database, 'families', familyId, 'members', userId);
     // Ne pas lire families/{familyId} ici : l’enfant n’est pas encore membre.
     // La règle de création du membre vérifie l’existence de la famille via getAfter.
     const memberSnapshot = await transaction.get(memberRef);
     if (memberSnapshot.exists()) throw new Error('Ce compte est déjà membre de cette famille.');
+    const proofRef = doc(database, 'families', familyId, 'joinProofs', userId);
+    transaction.set(proofRef, {
+      user_id: userId,
+      family_id: familyId,
+      code,
+      created_at: createdAt,
+    });
     transaction.set(memberRef, {
       id: userId,
       family_id: familyId,
       user_id: userId,
       role: 'child',
-      joined_by_code: code,
       created_at: createdAt,
     });
     transaction.update(profileRef, { family_id: familyId });
   });
+}
+
+export async function getCurrentInviteCode(familyId: string): Promise<string | null> {
+  const snapshot = await getDoc(doc(firestore(), 'families', familyId, 'private', 'invite'));
+  if (!snapshot.exists()) return null;
+  const data = snapshot.data();
+  if (typeof data.code !== 'string' || !data.expires_at || data.expires_at.toMillis() <= Date.now()) return null;
+  return data.code;
+}
+
+const INVITE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+async function randomInviteCode(): Promise<string> {
+  const { getRandomBytesAsync } = await import('expo-crypto');
+  const bytes = await getRandomBytesAsync(16);
+  return Array.from(bytes, (byte) => INVITE_ALPHABET[byte % INVITE_ALPHABET.length]).join('');
+}
+export async function rotateInviteCode(familyId: string): Promise<string> {
+  const database = firestore();
+  const privateRef = doc(database, 'families', familyId, 'private', 'invite');
+  const newCode = await randomInviteCode();
+  const now = new Date();
+  const expiresAt = Timestamp.fromMillis(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+  await runTransaction(database, async (transaction) => {
+    const current = await transaction.get(privateRef);
+    if (!current.exists()) throw new Error('Invitation introuvable.');
+    const oldCode = String(current.data().code ?? '');
+    if (!oldCode) throw new Error('Invitation introuvable.');
+    transaction.update(doc(database, 'inviteCodes', oldCode), { revoked_at: Timestamp.fromDate(now) });
+    transaction.set(doc(database, 'inviteCodes', newCode), {
+      code: newCode, family_id: familyId, created_by: current.data().created_by,
+      created_at: now.toISOString(), expires_at: expiresAt,
+    });
+    transaction.update(privateRef, { code: newCode, expires_at: expiresAt, updated_at: now.toISOString() });
+  });
+  return newCode;
 }
 
 export async function getChildOverviews(familyId: string): Promise<Array<{

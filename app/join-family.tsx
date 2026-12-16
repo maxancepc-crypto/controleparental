@@ -21,8 +21,8 @@ export default function JoinFamilyScreen() {
 
   const handleJoin = async () => {
     setError(null);
-    if (code.trim().length !== 10) {
-      setError('Entrez le code familial complet de 10 caractères.');
+    if (code.trim().length !== 16) {
+      setError('Entrez le code familial complet de 16 caractères.');
       return;
     }
     if (!user) return;
@@ -57,12 +57,12 @@ export default function JoinFamilyScreen() {
             <KeyRound size={22} color={Colors.neutral[400]} />
             <TextInput
               style={styles.input}
-              placeholder="Code familial (10 caractères)"
+              placeholder="Code familial (16 caractères)"
               placeholderTextColor={Colors.neutral[400]}
               value={code}
               onChangeText={(t) => setCode(t.toUpperCase())}
               autoCapitalize="characters"
-              maxLength={10}
+              maxLength={16}
               autoCorrect={false}
             />
           </View>

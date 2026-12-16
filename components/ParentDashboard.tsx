@@ -28,7 +28,7 @@ interface ChildOverview {
 }
 
 export default function ParentDashboard() {
-  const { profile, family } = useAuth();
+  const { inviteCode,  profile, family } = useAuth();
   const [children, setChildren] = useState<ChildOverview[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -122,7 +122,7 @@ export default function ParentDashboard() {
             Partagez le code d'invitation avec votre enfant pour qu'il rejoigne la famille.
           </Text>
           <View style={styles.codeBox}>
-            <Text style={styles.codeText}>{family?.invite_code}</Text>
+            <Text style={styles.codeText}>{inviteCode ?? 'Code expiré'}</Text>
           </View>
         </View>
       ) : (
@@ -213,7 +213,7 @@ export default function ParentDashboard() {
           Donnez ce code à votre enfant lors de son inscription pour qu'il rejoigne votre famille.
         </Text>
         <View style={styles.codeBoxLarge}>
-          <Text style={styles.codeTextLarge}>{family?.invite_code}</Text>
+          <Text style={styles.codeTextLarge}>{inviteCode ?? 'Code expiré'}</Text>
         </View>
       </View>
     </ScrollView>

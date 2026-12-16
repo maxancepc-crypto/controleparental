@@ -34,7 +34,8 @@
       "expo-web-browser",
       "expo-splash-screen",
       "expo-status-bar",
-      "./plugins/withUsageStats"
+      "./plugins/withUsageStats",
+      "./plugins/withReleaseSigning"
     ],
     "experiments": {
       "typedRoutes": true

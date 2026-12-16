@@ -13,18 +13,22 @@ export interface Profile {
 export interface Family {
   id: string;
   name: string;
-  invite_code: string;
   created_by: string;
   created_at: string;
 }
 
+export interface InviteCode {
+  code: string;
+  family_id: string;
+  expires_at: unknown;
+  revoked_at?: unknown;
+}
 export interface FamilyMember {
   id: string;
   family_id: string;
   user_id: string;
   role: UserRole;
   created_at: string;
-  joined_by_code?: string;
 }
 
 export interface Rule {
