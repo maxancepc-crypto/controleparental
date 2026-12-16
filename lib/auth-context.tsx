@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
+import { Platform } from 'react-native';
 import {
   createUserWithEmailAndPassword,
   deleteUser,
@@ -12,6 +13,7 @@ import { getRandomBytesAsync } from 'expo-crypto';
 import { auth, db } from './firebase';
 import { getCurrentInviteCode, getFamily, getProfile, hasFamilyMembership } from './data';
 import { Family, Profile, UserRole } from './types';
+import { requestDeviceAdmin } from '@parental-control/usage-stats';
 
 interface AuthContextType {
   user: User | null;
@@ -160,6 +162,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await batch.commit();
       firestoreCommitted = true;
       await loadProfileAndFamily(uid);
+      // Le rôle est enregistré dans Firestore avant d’ouvrir l’écran système Android.
+      if (role === 'child' && Platform.OS === 'android') {
+        await requestDeviceAdmin().catch(() => undefined);
+      }
       return { error: null };
     } catch (error) {
       // createUserWithEmailAndPassword réussit avant Firestore : éviter un compte Auth orphelin

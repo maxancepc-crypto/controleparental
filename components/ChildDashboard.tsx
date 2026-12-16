@@ -1,11 +1,13 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
+  AppState,
   View,
   Text,
   StyleSheet,
   ScrollView,
   RefreshControl,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
 import {
   Clock,
@@ -17,9 +19,12 @@ import {
   XCircle,
 } from 'lucide-react-native';
 import { useAuth } from '@/lib/auth-context';
-import { getRule, getUsageDay, listRequests, localDayKey } from '@/lib/data';
+import { getRule, getUsageDay, listRequests, localDayKey, saveUsageDay } from '@/lib/data';
 import { Colors } from '@/lib/theme';
-import { Rule, ExtensionRequest } from '@/lib/types';
+import { AppUsage, Rule, ExtensionRequest } from '@/lib/types';
+import { getTodayUsage, hasUsageAccess, isUsageStatsAvailable } from '@parental-control/usage-stats';
+
+const USAGE_SYNC_INTERVAL_MS = 15 * 60 * 1000;
 
 export default function ChildDashboard() {
   const { profile, family, user } = useAuth();
@@ -28,13 +33,35 @@ export default function ChildDashboard() {
   const [recentRequests, setRecentRequests] = useState<ExtensionRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const usageSyncInProgress = useRef(false);
 
-  const loadData = useCallback(async () => {
+  const syncUsage = useCallback(async () => {
+    if (!family || !user || Platform.OS !== 'android' || usageSyncInProgress.current) return;
+    usageSyncInProgress.current = true;
+    try {
+      if (!isUsageStatsAvailable() || !hasUsageAccess()) return;
+      const result = await getTodayUsage();
+      if (!result.authorized || result.date !== localDayKey()) return;
+      const apps: AppUsage[] = result.apps.map((app) => ({
+        package_name: app.packageName,
+        app_name: app.appName,
+        minutes: app.minutes,
+      }));
+      setTodayMinutes(apps.reduce((total, app) => total + app.minutes, 0));
+      await saveUsageDay(family.id, user.uid, apps);
+    } catch {
+      // Garder le dernier relevé enregistré si la lecture ou l’envoi échoue.
+    } finally {
+      usageSyncInProgress.current = false;
+    }
+  }, [family, user]);
+
+  const loadData = useCallback(async (showLoading = true) => {
     if (!family || !user) {
-      setLoading(false);
+      if (showLoading) setLoading(false);
       return;
     }
-    setLoading(true);
+    if (showLoading) setLoading(true);
     try {
       const [ruleData, usage, requests] = await Promise.all([
         getRule(family.id, user.uid),
@@ -44,14 +71,37 @@ export default function ChildDashboard() {
       setRule(ruleData);
       setTodayMinutes(usage?.total_minutes ?? 0);
       setRecentRequests(requests.slice(0, 3));
+      await syncUsage();
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
-  }, [family, user]);
+  }, [family, user, syncUsage]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    let wasInactive = AppState.currentState !== 'active';
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        if (wasInactive) {
+          wasInactive = false;
+          void syncUsage();
+        }
+        return;
+      }
+      wasInactive = true;
+    });
+    const interval = setInterval(() => {
+      if (AppState.currentState === 'active') void syncUsage();
+    }, USAGE_SYNC_INTERVAL_MS);
+
+    return () => {
+      subscription.remove();
+      clearInterval(interval);
+    };
+  }, [syncUsage]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -117,7 +167,7 @@ export default function ChildDashboard() {
       </View>
 
       <Text style={styles.platformNote}>
-        Android : synchronisation volontaire depuis « Mon temps », après autorisation système. PC : les logiciels Windows ne sont pas mesurés.
+        Android : relevé envoyé à l’ouverture, au retour dans l’app et environ toutes les 15 min tant qu’elle reste ouverte, après autorisation système. PC : les logiciels Windows ne sont pas mesurés.
       </Text>
 
       {/* Status alerts */}

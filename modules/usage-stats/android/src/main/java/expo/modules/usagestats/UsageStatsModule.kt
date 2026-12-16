@@ -1,7 +1,9 @@
 package expo.modules.usagestats
 
 import android.app.AppOpsManager
+import android.app.admin.DevicePolicyManager
 import android.app.usage.UsageStatsManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Process
@@ -26,6 +28,23 @@ class UsageStatsModule : Module() {
       context.startActivity(
         Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       )
+    }
+
+    AsyncFunction("requestDeviceAdmin") {
+      val context = appContext.reactContext ?: throw IllegalStateException("Application Android indisponible")
+      val admin = ComponentName(context, ParentalControlDeviceAdminReceiver::class.java)
+      val policyManager = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+      if (!policyManager.isAdminActive(admin)) {
+        context.startActivity(
+          Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+            .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
+            .putExtra(
+              DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+              context.getString(R.string.device_admin_add_explanation),
+            )
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+      }
     }
 
     AsyncFunction("getTodayUsage") {

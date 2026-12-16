@@ -17,6 +17,7 @@ interface NativeUsageStats {
   hasUsageAccess(): boolean;
   requestUsageAccess(): Promise<void>;
   getTodayUsage(): Promise<NativeUsageResult>;
+  requestDeviceAdmin(): Promise<void>;
 }
 
 let nativeModule: NativeUsageStats | null = null;
@@ -37,4 +38,9 @@ export const requestUsageAccess = async (): Promise<void> => {
 export const getTodayUsage = async (): Promise<NativeUsageResult> => {
   if (!nativeModule) throw new Error('La lecture d’usage est disponible uniquement dans l’application Android installée.');
   return nativeModule.getTodayUsage();
+};
+
+export const requestDeviceAdmin = async (): Promise<void> => {
+  if (!nativeModule) throw new Error('La demande administrateur est disponible uniquement dans l’application Android installée.');
+  await nativeModule.requestDeviceAdmin();
 };

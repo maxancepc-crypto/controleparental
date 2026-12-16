@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
+  AppState,
   View,
   Text,
   StyleSheet,
@@ -39,24 +40,39 @@ export default function ChildrenScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [editingChild, setEditingChild] = useState<ChildItem | null>(null);
+  const wasInactive = useRef(AppState.currentState !== 'active');
 
-  const loadChildren = useCallback(async () => {
+  const loadChildren = useCallback(async (showLoading = true) => {
     if (!family) {
       setChildren([]);
-      setLoading(false);
+      if (showLoading) setLoading(false);
       return;
     }
-    setLoading(true);
+    if (showLoading) setLoading(true);
     try {
       const items = await getChildOverviews(family.id);
       setChildren(items.map(({ profile, rule }) => ({ profile, rule })));
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [family]);
 
   useEffect(() => {
     loadChildren();
+  }, [loadChildren]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        if (wasInactive.current) {
+          wasInactive.current = false;
+          void loadChildren(false).catch(() => undefined);
+        }
+        return;
+      }
+      wasInactive.current = true;
+    });
+    return () => subscription.remove();
   }, [loadChildren]);
 
   const onRefresh = async () => {

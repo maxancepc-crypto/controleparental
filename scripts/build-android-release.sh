@@ -3,6 +3,9 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
+APP_VERSION="$(node -p "require('./app.json').expo.version")"
+APP_VERSION_CODE="$(node -p "require('./app.json').expo.android.versionCode")"
+ARTIFACT_DIR="$ROOT_DIR/artifacts/v${APP_VERSION}"
 
 required=(ANDROID_RELEASE_STORE_FILE ANDROID_RELEASE_STORE_PASSWORD ANDROID_RELEASE_KEY_ALIAS ANDROID_RELEASE_KEY_PASSWORD)
 for name in "${required[@]}"; do
@@ -32,7 +35,8 @@ fi
 # Expo CLI reads EXPO_PUBLIC_* from .env.local during export:embed. Do not print
 # the environment or the signing credentials in logs.
 mkdir -p "$ROOT_DIR/artifacts"
-rm -f "$ROOT_DIR/artifacts/app-release.apk" "$ROOT_DIR/artifacts/app-release.sha256" "$ROOT_DIR/artifacts/app-release.apksigner.txt" "$ROOT_DIR/artifacts/app-release.metadata.txt"
+mkdir -p "$ARTIFACT_DIR"
+rm -f "$ARTIFACT_DIR/app-release.apk" "$ARTIFACT_DIR/app-release.sha256" "$ARTIFACT_DIR/app-release.apksigner.txt" "$ARTIFACT_DIR/app-release.metadata.txt"
 
 (
   cd "$ROOT_DIR/android"
@@ -71,7 +75,7 @@ if ! apksigner verify --verbose --print-certs "$APK" >"$VERIFY_DIR/apksigner.txt
   exit 1
 fi
 
-apk_digest="$(awk -F': ' '/Signer #[0-9]+ certificate SHA-256 digest:/ {print tolower($2); exit}' "$VERIFY_DIR/apksigner.txt")"
+apk_digest="$(awk '/certificate SHA-256 digest:/ {gsub(/:/, "", $NF); print tolower($NF); exit}' "$VERIFY_DIR/apksigner.txt")"
 if [[ ! "$apk_digest" =~ ^[0-9a-f]{64}$ ]]; then
   printf 'The release APK did not expose a valid SHA-256 signing certificate fingerprint.\n' >&2
   exit 1
@@ -97,17 +101,17 @@ if [[ -f "$ROOT_DIR/android/app/debug.keystore" ]]; then
   fi
 fi
 
-cp "$APK" "$ROOT_DIR/artifacts/app-release.apk"
-sha256sum "$ROOT_DIR/artifacts/app-release.apk" > "$ROOT_DIR/artifacts/app-release.sha256"
-cp "$VERIFY_DIR/apksigner.txt" "$ROOT_DIR/artifacts/app-release.apksigner.txt"
+cp "$APK" "$ARTIFACT_DIR/app-release.apk"
+sha256sum "$ARTIFACT_DIR/app-release.apk" > "$ARTIFACT_DIR/app-release.sha256"
+cp "$VERIFY_DIR/apksigner.txt" "$ARTIFACT_DIR/app-release.apksigner.txt"
 {
   printf 'applicationId=com.parentalcontrol.family\n'
-  printf 'versionName=0.1.0\n'
-  printf 'versionCode=1\n'
-  printf 'apk=%s\n' "$ROOT_DIR/artifacts/app-release.apk"
-  printf 'sha256_file=%s\n' "$ROOT_DIR/artifacts/app-release.sha256"
+  printf 'versionName=%s\n' "$APP_VERSION"
+  printf 'versionCode=%s\n' "$APP_VERSION_CODE"
+  printf 'apk=%s\n' "$ARTIFACT_DIR/app-release.apk"
+  printf 'sha256_file=%s\n' "$ARTIFACT_DIR/app-release.sha256"
   printf 'keystore_path=%s\n' "$ANDROID_RELEASE_STORE_FILE"
   printf 'key_alias=%s\n' "$ANDROID_RELEASE_KEY_ALIAS"
   printf 'certificate_sha256=%s\n' "$apk_digest"
-} > "$ROOT_DIR/artifacts/app-release.metadata.txt"
-printf 'Release APK built and verified: %s\n' "$ROOT_DIR/artifacts/app-release.apk"
+} > "$ARTIFACT_DIR/app-release.metadata.txt"
+printf 'Release APK built and verified: %s\n' "$ARTIFACT_DIR/app-release.apk"

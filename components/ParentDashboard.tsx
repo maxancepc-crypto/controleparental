@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
+  AppState,
   View,
   Text,
   StyleSheet,
@@ -33,14 +34,15 @@ export default function ParentDashboard() {
   const [pendingCount, setPendingCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const wasInactive = useRef(AppState.currentState !== 'active');
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (showLoading = true) => {
     if (!family) {
       setChildren([]);
-      setLoading(false);
+      if (showLoading) setLoading(false);
       return;
     }
-    setLoading(true);
+    if (showLoading) setLoading(true);
     try {
       const [overviews, requests] = await Promise.all([
         getChildOverviews(family.id),
@@ -49,12 +51,26 @@ export default function ParentDashboard() {
       setChildren(overviews);
       setPendingCount(requests.filter((request) => request.status === 'pending').length);
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [family]);
 
   useEffect(() => {
     loadData();
+  }, [loadData]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        if (wasInactive.current) {
+          wasInactive.current = false;
+          void loadData(false).catch(() => undefined);
+        }
+        return;
+      }
+      wasInactive.current = true;
+    });
+    return () => subscription.remove();
   }, [loadData]);
 
   const onRefresh = async () => {
@@ -109,7 +125,7 @@ export default function ParentDashboard() {
       </View>
 
       <Text style={styles.platformNote}>
-        Les temps affichés viennent des rapports Android synchronisés manuellement. Le client PC ne lit pas l’usage des logiciels Windows.
+        Les rapports Firestore sont rechargés à l’ouverture du parent. Les relevés récents arrivent lorsque l’app de l’enfant les envoie; le PC ne lit pas l’usage des logiciels Windows.
       </Text>
 
       <Text style={styles.sectionTitle}>Mes enfants</Text>

@@ -1,0 +1,5 @@
+<resources>
+  <string name="device_admin_label">Parental Control</string>
+  <string name="device_admin_description">Administrateur de l’appareil pour le profil enfant. Aucune politique de verrouillage, de mot de passe ou d’effacement n’est demandée.</string>
+  <string name="device_admin_add_explanation">Cette demande apparaît après l’inscription d’un compte enfant. Si vous acceptez, Android active le rôle Administrateur de l’appareil pour cette application. Cette version ne demande aucune politique de verrouillage, de mot de passe, d’effacement des données, de caméra ou de blocage d’applications. Vous pouvez refuser ou désactiver le rôle dans les réglages Android.</string>
+</resources>

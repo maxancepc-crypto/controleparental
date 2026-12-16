@@ -120,7 +120,7 @@ export default function UsageScreen() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary[600]} />}
     >
       <Text style={styles.title}>Mon temps d’écran</Text>
-      <Text style={styles.subtitle}>Des données visibles et synchronisées à ta demande.</Text>
+      <Text style={styles.subtitle}>Sur Android, le relevé est envoyé à l’ouverture, au retour dans l’app et environ toutes les 15 minutes lorsqu’elle reste ouverte, si l’accès système est autorisé.</Text>
 
       <View style={styles.summaryRow}>
         <View style={styles.summaryCard}>
@@ -162,11 +162,11 @@ export default function UsageScreen() {
           </View>
           <Text style={styles.permissionText}>
             {permissionGranted
-              ? 'L’accès aux statistiques est activé. Les durées par application ne sont envoyées qu’en appuyant sur Synchroniser.'
-              : 'Android demande une activation manuelle de l’accès aux données d’utilisation.'}
+              ? 'L’accès est activé. L’application envoie le relevé à l’ouverture, au retour au premier plan et environ toutes les 15 minutes lorsqu’elle reste ouverte. Tu peux aussi lancer une mise à jour maintenant.'
+              : 'Android doit d’abord autoriser « accès aux données d’utilisation ». Sans cette autorisation, le relevé reste celui de la dernière synchronisation.'}
           </Text>
           <Text style={styles.privacyText}>
-            Seuls les noms d’applications et leurs durées sont lus. Pas de messages, frappes clavier, captures cachées ni historique de navigation.
+            Seuls les noms d’applications et leurs durées sont lus et partagés. Pas de messages, frappes clavier, captures cachées ni historique de navigation.
           </Text>
           {!permissionGranted ? (
             <TouchableOpacity style={styles.actionButton} onPress={() => void requestUsageAccess()}>
@@ -176,7 +176,7 @@ export default function UsageScreen() {
           ) : (
             <TouchableOpacity style={styles.actionButton} onPress={() => void syncAndroidUsage()} disabled={syncing}>
               {syncing ? <ActivityIndicator color={Colors.neutral[0]} /> : <Download size={18} color={Colors.neutral[0]} />}
-              <Text style={styles.actionButtonText}>{syncing ? 'Synchronisation…' : 'Synchroniser mon usage'}</Text>
+              <Text style={styles.actionButtonText}>{syncing ? 'Synchronisation…' : 'Actualiser maintenant'}</Text>
             </TouchableOpacity>
           )}
           {today?.updated_at ? <Text style={styles.syncedAt}>Dernière synchronisation : {new Date(today.updated_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</Text> : null}

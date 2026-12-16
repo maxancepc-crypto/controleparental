@@ -6,17 +6,18 @@ Application originale d’accompagnement familial avec des espaces parent et enf
 
 - Création de compte et connexion par email/mot de passe avec Firebase Authentication.
 - Création d’une famille par le parent, code d’invitation à partager, puis association volontaire d’un compte enfant. Le code expire après 30 jours et le parent peut le renouveler depuis les réglages.
+- Après la création d’un compte enfant sur Android, demande facultative du rôle Administrateur de l’appareil via l’écran système; aucun rôle n’est demandé à un compte parent ni à la connexion.
 - Écrans parent et enfant, profil et rôle visibles, règles familiales informatives, demandes de temps supplémentaires avec réponse parentale.
-- Rapport d’usage Android par application : autorisation spéciale accordée manuellement dans Android, lecture locale, puis envoi à Firebase uniquement après appui sur « Synchroniser mon usage ».
+- Rapport d’usage Android par application : après autorisation spéciale accordée manuellement dans Android, le compte enfant envoie le relevé à l’ouverture, au retour au premier plan et environ toutes les 15 minutes tant que l’app reste ouverte; le parent recharge les rapports Firestore à l’ouverture et à la reprise.
 - Déconnexion, dissociation côté enfant et retrait d’un enfant par le parent. Les règles Firestore limitent la lecture et les écritures aux membres concernés.
 - PWA destinée au navigateur sur PC, avec manifeste, service worker et cache de l’enveloppe de l’application.
 
 ## Limites à connaître
 
-- **Android :** le rapport d’usage et la synchronisation manuelle sont implémentés. Les plafonds, plages calmes, applications à limiter, pauses et réponses aux demandes restent des repères/alertes d’interface : ils ne verrouillent pas l’appareil et ne bloquent aucune application.
+- **Android :** le rapport d’usage est synchronisé depuis l’app enfant au démarrage, à la reprise et environ toutes les 15 minutes lorsqu’elle reste au premier plan. Android peut suspendre l’app en arrière-plan ou lorsqu’elle est fermée : aucune collecte continue n’est garantie dans ces situations. L’écran parent ne peut afficher que le dernier rapport reçu. L’activation Device Administrator n’active aucune politique de verrouillage, mot de passe, effacement, caméra ou blocage d’applications. Les plafonds, plages calmes, applications à limiter, pauses et réponses aux demandes restent des repères/alertes d’interface : ils ne verrouillent pas l’appareil et ne bloquent aucune application.
 - **PC / Windows :** la version prévue est une PWA dans un navigateur, installable si le navigateur le permet. Ce n’est pas un exécutable Windows et elle ne mesure ni ne bloque les logiciels Windows. Elle ne collecte pas l’historique de navigation.
 - Aucun message, frappe clavier, capture cachée, localisation, contenu de page ou suivi furtif n’est collecté.
-- La synchronisation Android n’est pas automatique : l’enfant voit les données lues et déclenche lui-même l’envoi. Les rapports sont stockés dans Firestore.
+- Sur Android, les noms d’applications et durées du jour sont relus et enregistrés dans Firestore au démarrage, à la reprise et environ toutes les 15 minutes lorsque l’app enfant est au premier plan et que l’accès aux données d’utilisation est accordé. Le parent recharge les rapports depuis Firestore à l’ouverture et à la reprise; si l’app enfant ne peut pas tourner, son rapport reste le dernier reçu. L’enfant peut aussi actualiser depuis « Mon temps ».
 - Le MVP ne propose pas encore de suppression complète du compte Firebase ni de purge automatique de l’historique conservé dans Firestore. La dissociation retire les accès familiaux, mais n’efface pas à elle seule les données historiques.
 
 ## Prérequis
@@ -80,7 +81,7 @@ Le script attend les variables `ANDROID_RELEASE_STORE_FILE`, `ANDROID_RELEASE_ST
 
 ## Usage Android et confidentialité
 
-Android exige que la personne utilisant l’appareil active elle-même « accès aux données d’utilisation » dans les réglages système. Sans cette autorisation, aucun rapport d’applications n’est lu. Après accord, l’application lit les noms d’applications et leurs durées d’utilisation du jour; elle les transmet à Firestore uniquement après l’action de synchronisation affichée dans l’espace enfant. Consultez les détails et sources Android dans [`docs/platform-notes.md`](docs/platform-notes.md).
+Android exige que la personne utilisant l’appareil active elle-même « accès aux données d’utilisation » dans les réglages système. Sans cette autorisation, aucun rapport d’applications n’est lu. Après accord, l’app enfant envoie les noms d’applications et leurs durées d’utilisation du jour au démarrage, au retour au premier plan et environ toutes les 15 minutes lorsqu’elle reste ouverte. L’app parent recharge les rapports Firestore à l’ouverture et à la reprise. L’inscription enfant affiche séparément l’écran système de consentement Device Administrator; le parent et la connexion ne déclenchent pas cette demande. Consultez les détails et sources Android dans [`docs/platform-notes.md`](docs/platform-notes.md).
 
 Les règles enregistrées sont des repères visibles, pas une promesse de contrôle système. Le code ne contourne pas les autorisations Android et ne se cache pas de l’utilisateur.
 
