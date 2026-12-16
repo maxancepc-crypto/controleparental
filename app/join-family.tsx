@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   View,
   Text,
   TextInput,
@@ -9,32 +10,42 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Shield, KeyRound, ArrowRight } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
 import { useAuth } from '@/lib/auth-context';
 import { joinFamily } from '@/lib/data';
 import { Colors } from '@/lib/theme';
 
 export default function JoinFamilyScreen() {
   const { user, refreshProfile } = useAuth();
+  const router = useRouter();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleJoin = async () => {
     setError(null);
-    if (code.trim().length !== 16) {
-      setError('Entrez le code familial complet de 16 caractères.');
+    const normalizedCode = normalizeInviteCode(code);
+    if (!/^[A-HJ-NP-Z2-9]{16}$/.test(normalizedCode)) {
+      setError('Entrez le code familial complet de 16 caractères (lettres et chiffres affichés par le parent).');
       return;
     }
-    if (!user) return;
+    if (!user) {
+      setError('Connectez-vous d’abord avec le compte enfant à associer.');
+      return;
+    }
 
     setBusy(true);
+    let joined = false;
     try {
-      await joinFamily(user.uid, code.trim());
+      await joinFamily(user.uid, normalizedCode);
       await refreshProfile();
+      joined = true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Une erreur est survenue.');
+      setError(joinErrorMessage(err));
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
+    if (joined) router.replace('/(tabs)');
   };
 
   return (
@@ -60,9 +71,9 @@ export default function JoinFamilyScreen() {
               placeholder="Code familial (16 caractères)"
               placeholderTextColor={Colors.neutral[400]}
               value={code}
-              onChangeText={(t) => setCode(t.toUpperCase())}
+              onChangeText={(t) => setCode(normalizeInviteCode(t))}
               autoCapitalize="characters"
-              maxLength={16}
+              maxLength={24}
               autoCorrect={false}
             />
           </View>
@@ -70,12 +81,23 @@ export default function JoinFamilyScreen() {
           {error && <Text style={styles.errorText}>{error}</Text>}
 
           <TouchableOpacity
-            style={styles.button}
+            style={[styles.button, busy && styles.buttonDisabled]}
             onPress={handleJoin}
             disabled={busy}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: busy, busy }}
           >
-            <Text style={styles.buttonText}>Rejoindre la famille</Text>
-            <ArrowRight size={20} color={Colors.neutral[0]} strokeWidth={2} />
+            {busy ? (
+              <>
+                <ActivityIndicator size="small" color={Colors.neutral[0]} />
+                <Text style={styles.buttonText}>Association en cours…</Text>
+              </>
+            ) : (
+              <>
+                <Text style={styles.buttonText}>Rejoindre la famille</Text>
+                <ArrowRight size={20} color={Colors.neutral[0]} strokeWidth={2} />
+              </>
+            )}
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -149,9 +171,27 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderRadius: 14,
   },
+  buttonDisabled: { opacity: 0.7 },
   buttonText: {
     fontSize: 17,
     fontWeight: '600',
     color: Colors.neutral[0],
   },
 });
+
+function normalizeInviteCode(value: string): string {
+  return value.toUpperCase().replace(/[\s-]/g, '');
+}
+
+function joinErrorMessage(error: unknown): string {
+  const code = typeof error === 'object' && error && 'code' in error
+    ? String(error.code).replace(/^firestore\//, '')
+    : '';
+  if (code === 'permission-denied') {
+    return 'Firebase a refusé l’association. Vérifiez que le code est encore valide et que les règles Firestore sont à jour.';
+  }
+  if (['unavailable', 'deadline-exceeded', 'network-request-failed'].includes(code)) {
+    return 'Connexion indisponible. Vérifiez Internet puis réessayez.';
+  }
+  return error instanceof Error ? error.message : 'L’association a échoué. Réessayez.';
+}

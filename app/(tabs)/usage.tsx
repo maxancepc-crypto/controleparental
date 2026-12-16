@@ -120,7 +120,7 @@ export default function UsageScreen() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary[600]} />}
     >
       <Text style={styles.title}>Mon temps d’écran</Text>
-      <Text style={styles.subtitle}>Sur Android, le relevé est envoyé à l’ouverture, au retour dans l’app et environ toutes les 15 minutes lorsqu’elle reste ouverte, si l’accès système est autorisé.</Text>
+      <Text style={styles.subtitle}>Sur Android, le relevé est envoyé à l’ouverture, au retour et toutes les 5 minutes lorsque l’app reste ouverte. En arrière-plan, Android ne promet pas d’intervalle exact : le minimum de sa tâche standard est de 15 minutes.</Text>
 
       <View style={styles.summaryRow}>
         <View style={styles.summaryCard}>
@@ -162,7 +162,7 @@ export default function UsageScreen() {
           </View>
           <Text style={styles.permissionText}>
             {permissionGranted
-              ? 'L’accès est activé. L’application envoie le relevé à l’ouverture, au retour au premier plan et environ toutes les 15 minutes lorsqu’elle reste ouverte. Tu peux aussi lancer une mise à jour maintenant.'
+              ? 'L’accès est activé. L’application envoie le relevé toutes les 5 minutes au premier plan et tente une tâche de fond à partir de 15 minutes d’intervalle. Android peut la retarder selon la batterie, le réseau et les réglages du fabricant. Tu peux aussi actualiser maintenant.'
               : 'Android doit d’abord autoriser « accès aux données d’utilisation ». Sans cette autorisation, le relevé reste celui de la dernière synchronisation.'}
           </Text>
           <Text style={styles.privacyText}>

@@ -13,6 +13,7 @@ import {
   getDocs,
   orderBy,
   query,
+  runTransaction,
   setDoc,
   where,
   writeBatch,
@@ -134,6 +135,40 @@ test('un enfant ne lit pas la famille avant adhésion, mais une invitation valid
   batch.set(doc(child, 'families', familyA, 'members', childA), member(familyA, childA, 'child'));
   batch.update(doc(child, 'profiles', childA), { family_id: familyA });
   await assertSucceeds(batch.commit());
+});
+
+test('le parcours de saisie associe un enfant avec une transaction Firestore', async () => {
+  await testEnv.clearFirestore();
+  await seedFamily(familyA, parentA, inviteA);
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'profiles', childA), profile(childA, 'child'));
+  });
+
+  const child = testEnv.authenticatedContext(childA).firestore();
+  const profileRef = doc(child, 'profiles', childA);
+  const inviteRef = doc(child, 'inviteCodes', inviteA);
+  const familyId = familyA;
+  await runTransaction(child, async (transaction) => {
+    const [profileSnapshot, inviteSnapshot] = await Promise.all([
+      transaction.get(profileRef),
+      transaction.get(inviteRef),
+    ]);
+    assert.equal(profileSnapshot.data().role, 'child');
+    assert.equal(inviteSnapshot.data().family_id, familyId);
+    const memberRef = doc(child, 'families', familyId, 'members', childA);
+    const memberSnapshot = await transaction.get(memberRef);
+    assert.equal(memberSnapshot.exists(), false);
+
+    transaction.set(doc(child, 'families', familyId, 'joinProofs', childA), {
+      user_id: childA, family_id: familyId, code: inviteA, created_at: '2026-01-02T00:00:00.000Z',
+    });
+    transaction.set(memberRef, member(familyId, childA, 'child'));
+    transaction.update(profileRef, { family_id: familyId });
+  });
+
+  const storedProfile = await getDoc(profileRef);
+  assert.equal(storedProfile.data().family_id, familyId);
+  await assertSucceeds(getDoc(doc(child, 'families', familyId)));
 });
 
 test('un membre enfant seul est refusé et ne peut pas rattacher le profil', async () => {

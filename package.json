@@ -1,7 +1,7 @@
 {
   "name": "parental-control-family",
   "main": "expo-router/entry",
-  "version": "0.1.0",
+  "version": "3.0.0",
   "private": true,
   "scripts": {
     "dev": "EXPO_NO_TELEMETRY=1 expo start",
@@ -22,6 +22,7 @@
     "@react-navigation/bottom-tabs": "^7.2.0",
     "@react-navigation/native": "^7.0.14",
     "expo": "~58.1.3",
+    "expo-background-task": "~58.0.0",
     "expo-blur": "~58.0.6",
     "expo-constants": "~58.0.16",
     "expo-crypto": "^58.0.9",
@@ -34,6 +35,7 @@
     "expo-status-bar": "~58.0.6",
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
+    "expo-task-manager": "~58.0.0",
     "expo-web-browser": "~58.1.0",
     "firebase": "^13.5.1",
     "lucide-react-native": "^0.544.0",

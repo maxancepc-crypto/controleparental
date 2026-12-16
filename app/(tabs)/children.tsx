@@ -27,11 +27,12 @@ import {
 import { useAuth } from '@/lib/auth-context';
 import { getChildOverviews, removeChild, saveRule } from '@/lib/data';
 import { Colors } from '@/lib/theme';
-import { Profile, Rule } from '@/lib/types';
+import { AppUsage, Profile, Rule } from '@/lib/types';
 
 interface ChildItem {
   profile: Profile;
   rule: Rule | null;
+  availableApps: AppUsage[];
 }
 
 export default function ChildrenScreen() {
@@ -51,7 +52,11 @@ export default function ChildrenScreen() {
     if (showLoading) setLoading(true);
     try {
       const items = await getChildOverviews(family.id);
-      setChildren(items.map(({ profile, rule }) => ({ profile, rule })));
+      setChildren(items.map(({ profile, rule, todayUsage }) => ({
+        profile,
+        rule,
+        availableApps: todayUsage?.by_package ?? [],
+      })));
     } finally {
       if (showLoading) setLoading(false);
     }
@@ -339,14 +344,39 @@ function EditRulesModal({ child, familyId, onClose, onSaved }: EditModalProps) {
               keyboardType="numbers-and-punctuation"
             />
 
-            {/* Blocked apps */}
-            <Text style={styles.modalLabel}>Applications à limiter (repère)</Text>
+            {/* App watchlist: values are package IDs from the child device's authorized usage report. */}
+            <Text style={styles.modalLabel}>Applications à limiter</Text>
+            <Text style={styles.appHelpText}>
+              Choisissez depuis le relevé de l’appareil enfant. Ces règles restent informatives : elles ne bloquent pas les applications dans cette version.
+            </Text>
+            {child.availableApps.length > 0 ? (
+              <View style={styles.appList}>
+                {child.availableApps.map((app) => {
+                  const selected = blockedApps.includes(app.package_name);
+                  return (
+                    <TouchableOpacity
+                      key={app.package_name}
+                      style={[styles.appChip, selected && styles.appChipSelected]}
+                      onPress={() => setBlockedApps(selected
+                        ? blockedApps.filter((value) => value !== app.package_name)
+                        : [...blockedApps, app.package_name])}
+                    >
+                      <Text style={[styles.appChipText, selected && styles.appChipTextSelected]}>
+                        {app.app_name} · {app.minutes} min
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            ) : (
+              <Text style={styles.appHelpText}>Aucun relevé d’applications reçu aujourd’hui. Vous pouvez encore ajouter un identifiant de paquet ci-dessous.</Text>
+            )}
             <View style={styles.appInputRow}>
               <TextInput
                 style={[styles.modalInput, { flex: 1 }]}
                 value={newApp}
                 onChangeText={setNewApp}
-                placeholder="Nom de l'app"
+                placeholder="Identifiant de paquet Android"
                 placeholderTextColor={Colors.neutral[400]}
               />
               <TouchableOpacity style={styles.addAppButton} onPress={handleAddApp}>
@@ -357,7 +387,9 @@ function EditRulesModal({ child, familyId, onClose, onSaved }: EditModalProps) {
               <View style={styles.appList}>
                 {blockedApps.map((app) => (
                   <View key={app} style={styles.appChip}>
-                    <Text style={styles.appChipText}>{app}</Text>
+                    <Text style={styles.appChipText}>
+                      {child.availableApps.find((item) => item.package_name === app)?.app_name ?? app}
+                    </Text>
                     <TouchableOpacity onPress={() => handleRemoveApp(app)}>
                       <X size={14} color={Colors.neutral[500]} strokeWidth={2} />
                     </TouchableOpacity>
@@ -488,6 +520,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.neutral[100], paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20,
   },
   appChipText: { fontSize: 13, color: Colors.neutral[700] },
+  appChipSelected: { backgroundColor: Colors.primary[100], borderWidth: 1, borderColor: Colors.primary[300] },
+  appChipTextSelected: { color: Colors.primary[800], fontWeight: '600' },
+  appHelpText: { fontSize: 12, lineHeight: 17, color: Colors.neutral[500], marginTop: -2, marginBottom: 10 },
   pauseRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     backgroundColor: Colors.neutral[50], borderRadius: 14, padding: 16, marginBottom: 16,

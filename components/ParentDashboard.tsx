@@ -26,6 +26,7 @@ interface ChildOverview {
   profile: Profile;
   rule: Rule | null;
   todayMinutes: number;
+  lastSyncedAt: string | null;
 }
 
 export default function ParentDashboard() {
@@ -34,6 +35,7 @@ export default function ParentDashboard() {
   const [pendingCount, setPendingCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [lastRefreshAt, setLastRefreshAt] = useState<number | null>(null);
   const wasInactive = useRef(AppState.currentState !== 'active');
 
   const loadData = useCallback(async (showLoading = true) => {
@@ -48,8 +50,14 @@ export default function ParentDashboard() {
         getChildOverviews(family.id),
         listRequests(family.id, true, ''),
       ]);
-      setChildren(overviews);
+      setChildren(overviews.map(({ profile: childProfile, rule, todayMinutes, todayUsage }) => ({
+        profile: childProfile,
+        rule,
+        todayMinutes,
+        lastSyncedAt: todayUsage?.updated_at ?? null,
+      })));
       setPendingCount(requests.filter((request) => request.status === 'pending').length);
+      setLastRefreshAt(Date.now());
     } finally {
       if (showLoading) setLoading(false);
     }
@@ -71,6 +79,13 @@ export default function ParentDashboard() {
       wasInactive.current = true;
     });
     return () => subscription.remove();
+  }, [loadData]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (AppState.currentState === 'active') void loadData(false).catch(() => undefined);
+    }, 5 * 60 * 1000);
+    return () => clearInterval(interval);
   }, [loadData]);
 
   const onRefresh = async () => {
@@ -125,8 +140,13 @@ export default function ParentDashboard() {
       </View>
 
       <Text style={styles.platformNote}>
-        Les rapports Firestore sont rechargés à l’ouverture du parent. Les relevés récents arrivent lorsque l’app de l’enfant les envoie; le PC ne lit pas l’usage des logiciels Windows.
+        Actualisation du parent à l’ouverture, au retour et toutes les 5 min tant que cet écran reste ouvert. L’appareil enfant envoie ses relevés séparément; le PC ne lit pas l’usage des logiciels Windows.
       </Text>
+      {lastRefreshAt ? (
+        <Text style={styles.refreshTimestamp}>
+          Données familiales actualisées à {new Date(lastRefreshAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+        </Text>
+      ) : null}
 
       <Text style={styles.sectionTitle}>Mes enfants</Text>
 
@@ -181,6 +201,11 @@ export default function ParentDashboard() {
                     </Text>
                     <Text style={styles.progressRemaining}>{remaining}m restantes</Text>
                   </View>
+                  <Text style={styles.childSyncedAt}>
+                    {child.lastSyncedAt
+                      ? `Dernier relevé reçu à ${new Date(child.lastSyncedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+                      : 'Aucun relevé reçu aujourd’hui'}
+                  </Text>
                   <View style={styles.progressBar}>
                     <View
                       style={[
@@ -249,7 +274,8 @@ const styles = StyleSheet.create({
     borderRadius: 20, borderWidth: 1, borderColor: Colors.success[100],
   },
   badgeText: { fontSize: 13, fontWeight: '600', color: Colors.success[700] },
-  platformNote: { fontSize: 12, color: Colors.neutral[500], lineHeight: 18, marginTop: -10, marginBottom: 20, paddingHorizontal: 3 },
+  platformNote: { fontSize: 12, color: Colors.neutral[500], lineHeight: 18, marginTop: -10, marginBottom: 8, paddingHorizontal: 3 },
+  refreshTimestamp: { fontSize: 11, color: Colors.neutral[400], marginBottom: 18, paddingHorizontal: 3 },
   statsRow: { flexDirection: 'row', gap: 12, marginBottom: 24 },
   statCard: {
     flex: 1, backgroundColor: Colors.neutral[0], borderRadius: 16, padding: 16,
@@ -293,6 +319,7 @@ const styles = StyleSheet.create({
   progressLabels: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
   progressLabel: { fontSize: 13, fontWeight: '500', color: Colors.neutral[700] },
   progressRemaining: { fontSize: 13, color: Colors.neutral[500] },
+  childSyncedAt: { fontSize: 11, color: Colors.neutral[400], marginBottom: 7 },
   progressBar: { height: 8, backgroundColor: Colors.neutral[100], borderRadius: 4, overflow: 'hidden' },
   progressFill: { height: '100%', backgroundColor: Colors.primary[500], borderRadius: 4 },
   progressFull: { backgroundColor: Colors.error[500] },

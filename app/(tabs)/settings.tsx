@@ -123,7 +123,7 @@ export default function SettingsScreen() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>À propos</Text>
         <View style={styles.card}>
-          <View style={styles.row}><ShieldCheck size={19} color={Colors.primary[700]} /><View style={styles.rowContent}><Text style={styles.rowLabel}>Parental Control</Text><Text style={styles.rowValue}>MVP familial · version 0.1.0</Text></View></View>
+          <View style={styles.row}><ShieldCheck size={19} color={Colors.primary[700]} /><View style={styles.rowContent}><Text style={styles.rowLabel}>Parental Control</Text><Text style={styles.rowValue}>MVP familial · version 3.0</Text></View></View>
         </View>
       </View>
 

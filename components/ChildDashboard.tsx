@@ -24,7 +24,7 @@ import { Colors } from '@/lib/theme';
 import { AppUsage, Rule, ExtensionRequest } from '@/lib/types';
 import { getTodayUsage, hasUsageAccess, isUsageStatsAvailable } from '@parental-control/usage-stats';
 
-const USAGE_SYNC_INTERVAL_MS = 15 * 60 * 1000;
+const USAGE_SYNC_INTERVAL_MS = 5 * 60 * 1000;
 
 export default function ChildDashboard() {
   const { profile, family, user } = useAuth();
@@ -167,7 +167,7 @@ export default function ChildDashboard() {
       </View>
 
       <Text style={styles.platformNote}>
-        Android : relevé envoyé à l’ouverture, au retour dans l’app et environ toutes les 15 min tant qu’elle reste ouverte, après autorisation système. PC : les logiciels Windows ne sont pas mesurés.
+        Android : relevé envoyé à l’ouverture, au retour et toutes les 5 min lorsque l’app reste ouverte. En arrière-plan, Android tente une synchronisation à partir de 15 min d’intervalle, qu’il peut retarder. PC : les logiciels Windows ne sont pas mesurés.
       </Text>
 
       {/* Status alerts */}
