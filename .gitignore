@@ -24,6 +24,9 @@ expo-env.d.ts
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+firebase-debug.log
+firestore-debug.log
+modules/*/android/build/
 
 # macos
 .DS_Store

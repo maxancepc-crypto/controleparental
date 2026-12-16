@@ -119,12 +119,9 @@ export async function joinFamily(userId: string, inviteCode: string): Promise<vo
     const familyId = String(inviteSnapshot.data().family_id ?? '');
     if (!familyId) throw new Error('Code familial invalide.');
     const memberRef = doc(database, 'families', familyId, 'members', userId);
-    const familyRef = doc(database, 'families', familyId);
-    const [memberSnapshot, familySnapshot] = await Promise.all([
-      transaction.get(memberRef),
-      transaction.get(familyRef),
-    ]);
-    if (!familySnapshot.exists()) throw new Error('Cette famille n’existe plus.');
+    // Ne pas lire families/{familyId} ici : l’enfant n’est pas encore membre.
+    // La règle de création du membre vérifie l’existence de la famille via getAfter.
+    const memberSnapshot = await transaction.get(memberRef);
     if (memberSnapshot.exists()) throw new Error('Ce compte est déjà membre de cette famille.');
     transaction.set(memberRef, {
       id: userId,
@@ -190,6 +187,9 @@ export async function removeChild(familyId: string, childId: string): Promise<vo
   const batch = writeBatch(database);
   batch.delete(doc(database, 'families', familyId, 'members', childId));
   batch.delete(doc(database, 'families', familyId, 'rules', childId));
+  // Garder le profil cohérent avec l’adhésion supprimée permet à l’enfant de rejoindre
+  // une autre famille ensuite. Les règles imposent cette mise à jour atomique.
+  batch.update(doc(database, 'profiles', childId), { family_id: null });
   await batch.commit();
 }
 

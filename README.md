@@ -49,6 +49,7 @@ npm ci
 cp .env.example .env.local
 # Renseignez ensuite .env.local
 npm run typecheck
+npm run test:firestore
 npm run dev
 ```
 
@@ -73,7 +74,7 @@ cd android
 ./gradlew assembleDebug
 ```
 
-Le raccourci `npm run build:android` exécute un prebuild propre puis `assembleDebug`. Une publication Play Store nécessite en plus la configuration de signature et la vérification des exigences de distribution par le propriétaire. Aucun build APK/AAB ni clé de signature n’est inclus.
+Le raccourci `npm run build:android` exécute un prebuild propre puis `assembleDebug`. Cet APK de développement nécessite le serveur Metro pour charger JavaScript. Pour un APK autonome de test, exécutez `./gradlew assembleRelease` : la configuration générée par défaut le signe avec une clé de débogage et il ne convient pas à une publication. La configuration Firebase `EXPO_PUBLIC_*` est intégrée au bundle client au moment du build : construisez à nouveau après avoir renseigné `.env.local`. Une publication Play Store nécessite une clé de signature de production et la vérification des exigences de distribution par le propriétaire. Aucun APK/AAB ni clé de signature de production n’est inclus dans le dépôt.
 
 ## Usage Android et confidentialité
 

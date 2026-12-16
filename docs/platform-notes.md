@@ -12,3 +12,9 @@ Sources officielles consultées :
 ## Conséquence pour le MVP
 
 La mesure n’est disponible que sur Android, après autorisation visible. L’export des données reste explicitement déclenché par l’enfant. Les règles de temps et d’applications ne sont pas exécutées par le système; cette version n’implémente pas le blocage d’applications ou de sites.
+
+## Fiabilité, dissociation et rétention
+
+Les rapports d’usage sont fournis par le client Android et synchronisés à la demande de l’enfant. Ils peuvent être absents, retardés, incomplets ou modifiés par un client compromis; les règles Firestore vérifient le format, le rôle et l’appartenance, mais ne peuvent pas prouver que les minutes déclarées correspondent à une mesure indépendante. Ces données ne doivent donc pas être présentées comme une preuve système ni comme un mécanisme de blocage.
+
+Lorsqu’un parent dissocie un enfant, le membership, le profil (`family_id`) et la règle de contrôle sont mis à jour/supprimés atomiquement pour permettre une nouvelle adhésion. Les historiques `usage/{childId}/days` et les demandes existantes ne sont pas supprimés par ce parcours : ils restent inaccessibles via les règles à l’ancienne famille dès que le membership disparaît, mais leur rétention physique et leur suppression définitive nécessitent une procédure d’administration ou une Cloud Function dédiée, absente de ce MVP. La dissociation ne constitue donc pas une garantie d’effacement immédiat.

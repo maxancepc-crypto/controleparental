@@ -39,6 +39,8 @@ service cloud.firestore {
         && request.resource.data.email is string
         && request.resource.data.display_name is string
         && request.resource.data.role in ['parent', 'child']
+        && request.resource.data.created_at is string
+        && (request.resource.data.avatar_url == null || request.resource.data.avatar_url is string)
         && (
           (request.resource.data.role == 'child' && request.resource.data.family_id == null) ||
           (request.resource.data.role == 'parent'
@@ -46,21 +48,28 @@ service cloud.firestore {
             && getAfter(familyPath(request.resource.data.family_id)).data.created_by == userId)
         );
       allow update: if signedIn()
-        && request.auth.uid == userId
         && request.resource.data.role == resource.data.role
         && request.resource.data.email == resource.data.email
         && request.resource.data.created_at == resource.data.created_at
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['display_name', 'family_id'])
         && (
-          request.resource.data.family_id == resource.data.family_id ||
-          (resource.data.role == 'child'
-            && resource.data.family_id == null
-            && request.resource.data.family_id is string
-            && existsAfter(memberPath(request.resource.data.family_id, userId))
-            && getAfter(memberPath(request.resource.data.family_id, userId)).data.role == 'child') ||
+          (request.auth.uid == userId && (
+            request.resource.data.family_id == resource.data.family_id ||
+            (resource.data.role == 'child'
+              && resource.data.family_id == null
+              && request.resource.data.family_id is string
+              && existsAfter(memberPath(request.resource.data.family_id, userId))
+              && getAfter(memberPath(request.resource.data.family_id, userId)).data.role == 'child') ||
+            (resource.data.role == 'child'
+              && resource.data.family_id is string
+              && request.resource.data.family_id == null
+              && !existsAfter(memberPath(resource.data.family_id, userId)))
+          )) ||
           (resource.data.role == 'child'
             && resource.data.family_id is string
             && request.resource.data.family_id == null
+            && isParent(resource.data.family_id)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['family_id'])
             && !existsAfter(memberPath(resource.data.family_id, userId)))
         );
       allow delete: if false;
@@ -72,7 +81,9 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.id == familyId
         && request.resource.data.created_by == request.auth.uid
-        && request.resource.data.invite_code is string;
+        && request.resource.data.invite_code is string
+        && request.resource.data.name is string
+        && request.resource.data.created_at is string;
       allow update: if isParent(familyId)
         && request.resource.data.created_by == resource.data.created_by
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']);
@@ -83,6 +94,7 @@ service cloud.firestore {
         allow list: if isMember(familyId);
         allow create: if signedIn()
           && request.auth.uid == userId
+          && request.resource.data.id == userId
           && request.resource.data.user_id == userId
           && request.resource.data.family_id == familyId
           && request.resource.data.role == getAfter(profilePath(userId)).data.role
@@ -95,7 +107,8 @@ service cloud.firestore {
               && request.resource.data.joined_by_code is string
               && exists(invitePath(request.resource.data.joined_by_code))
               && get(invitePath(request.resource.data.joined_by_code)).data.family_id == familyId)
-          );
+          )
+          && request.resource.data.created_at is string;
         allow update: if false;
         allow delete: if signedIn() && (
           (request.auth.uid == userId && resource.data.role == 'child') ||
@@ -158,6 +171,8 @@ service cloud.firestore {
       allow list: if false;
       allow create: if signedIn()
         && request.resource.data.created_by == request.auth.uid
+        && request.resource.data.family_id is string
+        && request.resource.data.created_at is string
         && getAfter(familyPath(request.resource.data.family_id)).data.created_by == request.auth.uid;
       allow update, delete: if false;
     }
