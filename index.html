@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b1c">
+  <meta name="description" content="Téléchargez Parental Control pour Android et Windows. Retrouvez les versions disponibles et leurs informations de compatibilité.">
+  <title>Parental Control — Téléchargements</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f4f6ff;
+      --muted: #a7aec8;
+      --muted-2: #7c85a8;
+      --glass: rgba(255,255,255,.075);
+      --glass-strong: rgba(255,255,255,.105);
+      --line: rgba(255,255,255,.14);
+      --blue: #8fb7ff;
+      --violet: #c2a6ff;
+      --mint: #9ae7d1;
+      --shadow: 0 24px 80px rgba(0,0,0,.34);
+      --radius-xl: 30px;
+      --max: 1180px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 100px; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: #080b1c;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    body::before, body::after {
+      content: "";
+      position: fixed;
+      z-index: -2;
+      width: 62vw;
+      height: 62vw;
+      min-width: 480px;
+      min-height: 480px;
+      border-radius: 50%;
+      filter: blur(85px);
+      opacity: .25;
+      pointer-events: none;
+      animation: drift 20s ease-in-out infinite alternate;
+    }
+    body::before { background: radial-gradient(circle, #526eff 0, #6a53db 30%, transparent 68%); top: -28vw; left: -22vw; }
+    body::after { background: radial-gradient(circle, #31a9d5 0, #7542d0 34%, transparent 70%); bottom: -40vw; right: -24vw; animation-delay: -8s; }
+    a { color: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    .grain {
+      position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .14;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.2'/%3E%3C/svg%3E");
+      mix-blend-mode: soft-light;
+    }
+    .shell { width: min(var(--max), calc(100% - 48px)); margin-inline: auto; }
+    .topbar {
+      position: sticky; top: 14px; z-index: 10; width: min(var(--max), calc(100% - 32px));
+      margin: 14px auto 0; padding: 10px 12px 10px 18px; border: 1px solid var(--line); border-radius: 999px;
+      background: rgba(16,20,43,.58); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+      box-shadow: 0 12px 36px rgba(0,0,0,.18); display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    }
+    .brand { display: inline-flex; gap: 10px; align-items: center; text-decoration: none; font-weight: 650; letter-spacing: -.035em; white-space: nowrap; }
+    .brand-mark { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 11px; background: linear-gradient(145deg, rgba(157,195,255,.35), rgba(179,135,255,.18)); border: 1px solid rgba(255,255,255,.25); box-shadow: inset 0 1px rgba(255,255,255,.34), 0 4px 18px rgba(112,132,255,.2); }
+    .brand-mark svg { width: 19px; height: 19px; }
+    .nav { display: flex; gap: 29px; align-items: center; margin-left: auto; }
+    .nav a { text-decoration: none; color: #c5c9db; font-size: 13px; transition: color .2s ease; }
+    .nav a:hover { color: #fff; }
+    .nav-cta, .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 0 18px;
+      border: 1px solid rgba(255,255,255,.38); border-radius: 999px; text-decoration: none; font-size: 13px; font-weight: 650;
+      color: #11172c; background: linear-gradient(135deg, #e8f3ff 0%, #b8d1ff 46%, #d3c1ff 100%);
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.8), 0 8px 28px rgba(137,164,255,.2); transition: transform .22s ease, box-shadow .22s ease, filter .22s ease;
+    }
+    .nav-cta { min-height: 38px; padding-inline: 16px; }
+    .button:hover, .nav-cta:hover { transform: translateY(-2px); box-shadow: inset 0 1px 1px rgba(255,255,255,.9), 0 13px 35px rgba(137,164,255,.3); filter: brightness(1.04); }
+    .button:focus-visible, .nav a:focus-visible, .nav-cta:focus-visible, .filter:focus-visible, .card-link:focus-visible { outline: 2px solid #d9e6ff; outline-offset: 4px; }
+    .button svg, .nav-cta svg { width: 16px; height: 16px; }
+    .hero { position: relative; padding: 112px 0 80px; text-align: center; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 9px; padding: 8px 13px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; color: #d8dbec; background: rgba(255,255,255,.055); backdrop-filter: blur(16px); font-size: 12px; letter-spacing: .025em; }
+    .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: #88e2c5; box-shadow: 0 0 12px #88e2c5; }
+    h1 { max-width: 900px; margin: 25px auto 20px; font-size: clamp(48px, 8.3vw, 96px); line-height: .98; letter-spacing: -.075em; font-weight: 650; }
+    .gradient-text { background: linear-gradient(110deg, #fff 15%, #bfd3ff 52%, #d2b9ff 82%); color: transparent; -webkit-background-clip: text; background-clip: text; }
+    .hero-copy { max-width: 600px; margin: 0 auto; color: #bac1d9; font-size: clamp(16px, 2vw, 19px); line-height: 1.65; }
+    .hero-actions { margin-top: 30px; display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
+    .button-secondary { color: #eef0fb; background: rgba(255,255,255,.075); border: 1px solid rgba(255,255,255,.17); box-shadow: inset 0 1px rgba(255,255,255,.12); backdrop-filter: blur(18px); }
+    .button-secondary:hover { background: rgba(255,255,255,.12); box-shadow: 0 12px 34px rgba(0,0,0,.2); }
+    .hero-art { position: relative; width: min(680px, 90vw); height: 222px; margin: 67px auto 0; perspective: 900px; }
+    .glass-orb { position: absolute; inset: 0; margin: auto; width: 190px; height: 190px; border-radius: 50%; background: radial-gradient(circle at 28% 22%, rgba(255,255,255,.9), rgba(202,222,255,.26) 13%, rgba(132,149,255,.15) 33%, rgba(103,87,210,.2) 57%, rgba(255,255,255,.08) 73%); border: 1px solid rgba(255,255,255,.36); box-shadow: inset -22px -28px 48px rgba(33,27,95,.42), inset 12px 13px 24px rgba(255,255,255,.4), 0 26px 80px rgba(79,91,226,.3); animation: bob 7s ease-in-out infinite; transform-style: preserve-3d; }
+    .glass-orb::before { content:""; position:absolute; width: 76px; height: 28px; top: 29px; left: 34px; border-radius: 50%; transform: rotate(-36deg); background: rgba(255,255,255,.49); filter: blur(7px); }
+    .glass-orb::after { content:""; position:absolute; inset: 12px; border: 1px solid rgba(255,255,255,.18); border-radius: 50%; }
+    .orb-ring { position: absolute; inset: 19px -70px; margin: auto; width: 340px; height: 118px; border: 1px solid rgba(207,218,255,.2); border-radius: 50%; transform: rotate(-21deg); box-shadow: 0 0 38px rgba(109,125,255,.16); }
+    .orb-ring.r2 { width: 450px; height: 153px; transform: rotate(18deg); border-color: rgba(202,174,255,.14); }
+    .float-chip { position: absolute; display: flex; align-items: center; gap: 9px; padding: 11px 14px; border-radius: 16px; background: rgba(255,255,255,.075); border: 1px solid rgba(255,255,255,.17); box-shadow: 0 14px 45px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.2); backdrop-filter: blur(20px); color: #e8eaff; font-size: 12px; animation: bob 6s ease-in-out infinite; }
+    .float-chip svg { width: 16px; height: 16px; color: #bad0ff; }
+    .float-chip.left { left: 3%; top: 34%; animation-delay: -2s; }
+    .float-chip.right { right: 2%; top: 54%; animation-delay: -4s; }
+    .section { padding: 63px 0 90px; }
+    .section-head { display: flex; justify-content: space-between; align-items: end; gap: 22px; margin-bottom: 28px; }
+    .section-kicker { color: #aeb9ff; font-size: 12px; text-transform: uppercase; letter-spacing: .13em; font-weight: 700; }
+    h2 { margin: 10px 0 0; font-size: clamp(31px, 4.7vw, 52px); letter-spacing: -.06em; line-height: 1.04; font-weight: 610; }
+    .section-intro { max-width: 380px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+    .filters { display: flex; align-items: center; gap: 8px; margin: 0 0 20px; }
+    .filter { border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.045); color: #c6cbe0; border-radius: 999px; padding: 9px 14px; font: inherit; font-size: 12px; cursor: pointer; transition: all .2s ease; }
+    .filter:hover { background: rgba(255,255,255,.09); }
+    .filter[aria-pressed="true"] { color: #11172c; background: #d9e5ff; border-color: #e7edff; font-weight: 650; }
+    .download-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; align-items: stretch; }
+    .download-card { position: relative; overflow: hidden; display: flex; flex-direction: column; min-height: 318px; padding: 23px; border: 1px solid rgba(255,255,255,.14); border-radius: var(--radius-xl); background: linear-gradient(145deg, rgba(255,255,255,.105), rgba(255,255,255,.045)); box-shadow: var(--shadow), inset 0 1px rgba(255,255,255,.12); backdrop-filter: blur(24px) saturate(140%); transition: transform .24s ease, border-color .24s ease, background .24s ease; }
+    .download-card::before { content:""; position:absolute; width:190px; height:190px; top:-105px; right:-67px; border-radius:50%; background: radial-gradient(circle, rgba(164,188,255,.27), transparent 68%); pointer-events:none; }
+    .download-card:hover { transform: translateY(-5px); border-color: rgba(204,217,255,.3); background: linear-gradient(145deg, rgba(255,255,255,.13), rgba(255,255,255,.055)); }
+    .download-card[hidden] { display: none; }
+    .card-top { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
+    .platform-icon { width: 44px; height: 44px; display:grid; place-items:center; border: 1px solid rgba(255,255,255,.17); border-radius: 15px; background: rgba(255,255,255,.08); box-shadow: inset 0 1px rgba(255,255,255,.18); }
+    .platform-icon svg { width: 23px; height: 23px; color: #d5e1ff; }
+    .tag { padding: 6px 9px; border: 1px solid rgba(154,231,209,.25); border-radius: 999px; background: rgba(103,210,178,.11); color: #b4f1dd; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+    .tag.muted-tag { color: #c4c8db; border-color: rgba(255,255,255,.16); background: rgba(255,255,255,.065); }
+    .download-card h3 { margin: 22px 0 7px; font-size: 21px; letter-spacing: -.045em; font-weight: 620; }
+    .version { color: #a9b3d3; font-size: 12px; }
+    .card-description { color: #c1c6d9; font-size: 13px; line-height: 1.58; margin: 16px 0; }
+    .notice { display: flex; gap: 9px; align-items: flex-start; margin: auto 0 17px; padding: 11px 12px; border: 1px solid rgba(255,206,141,.18); border-radius: 13px; background: rgba(255,183,88,.07); color: #e1d4bd; font-size: 11px; line-height: 1.5; }
+    .notice svg { flex: 0 0 15px; width: 15px; height: 15px; margin-top: 1px; color: #f2c884; }
+    .notice.info { border-color: rgba(180,198,255,.18); background: rgba(143,170,255,.07); color: #cad2e9; }
+    .notice.info svg { color: #b6c9ff; }
+    .card-link { display:flex; justify-content:center; align-items:center; gap:9px; min-height:43px; width:100%; border:1px solid rgba(255,255,255,.2); border-radius:14px; color:#f2f5ff; background:rgba(255,255,255,.085); font-weight:640; font-size:12px; text-decoration:none; transition:all .2s ease; }
+    .card-link:hover { background:rgba(255,255,255,.15); border-color:rgba(255,255,255,.35); }
+    .card-link.primary { color:#11172c; border-color:rgba(255,255,255,.44); background:linear-gradient(135deg,#e8f3ff,#c7d7ff 55%,#dfd1ff); box-shadow:inset 0 1px rgba(255,255,255,.8); }
+    .card-link svg { width:15px; height:15px; }
+    .history-row { margin-top: 18px; padding: 22px 24px; border: 1px solid rgba(255,255,255,.13); border-radius: 22px; background: rgba(255,255,255,.045); display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .history-row strong { display:block; font-size:14px; letter-spacing:-.02em; }
+    .history-row span { display:block; color:var(--muted); font-size:12px; margin-top:5px; }
+    .history-row a { display:inline-flex; align-items:center; gap:8px; text-decoration:none; white-space:nowrap; color:#d9e3ff; font-size:12px; font-weight:650; }
+    .history-row a:hover { color:#fff; }
+    .history-row svg { width:15px; height:15px; }
+    .availability { padding: 0 0 90px; }
+    .availability-panel { display:grid; grid-template-columns: .8fr 1.2fr; gap:32px; padding:30px; border:1px solid rgba(255,255,255,.14); border-radius:var(--radius-xl); background:linear-gradient(120deg,rgba(255,255,255,.09),rgba(255,255,255,.035)); box-shadow:var(--shadow),inset 0 1px rgba(255,255,255,.12); backdrop-filter:blur(22px); }
+    .availability-panel h2 { font-size:clamp(27px,3.6vw,39px); }
+    .availability-panel > div:first-child p { max-width:340px; color:var(--muted); font-size:13px; line-height:1.65; }
+    .platform-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .platform-row { display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:67px; padding:13px 15px; border:1px solid rgba(255,255,255,.105); border-radius:16px; background:rgba(255,255,255,.045); }
+    .platform-row strong { display:block; font-size:12px; font-weight:620; }
+    .platform-row small { display:block; color:var(--muted-2); font-size:10px; margin-top:4px; }
+    .status { color:#a6edd7; font-size:10px; font-weight:650; white-space:nowrap; }
+    .status.unavailable { color:#a9aec1; }
+    .info-band { margin: 0 auto 86px; padding: 23px 25px; display:flex; gap:16px; align-items:flex-start; border-radius:22px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.045); }
+    .info-band .info-icon { flex:0 0 38px; width:38px; height:38px; display:grid; place-items:center; border-radius:13px; background:rgba(160,184,255,.12); border:1px solid rgba(181,198,255,.16); color:#c7d7ff; }
+    .info-band svg { width:18px; height:18px; }
+    .info-band h3 { margin:0 0 6px; font-size:14px; letter-spacing:-.02em; }
+    .info-band p { margin:0; max-width:940px; color:#b2b8ce; font-size:12px; line-height:1.65; }
+    footer { padding:25px 0 38px; border-top:1px solid rgba(255,255,255,.09); color:#8890ab; font-size:11px; }
+    .footer-inner { display:flex; justify-content:space-between; gap:18px; align-items:center; }
+    footer a { color:#c4cbe1; text-decoration:none; }
+    footer a:hover { color:#fff; }
+    .footer-links { display:flex; gap:19px; flex-wrap:wrap; }
+    .glass-cursor { position:fixed; z-index:30; top:0; left:0; width:37px; height:37px; margin:-18px 0 0 -18px; border-radius:50%; pointer-events:none; opacity:0; transform:translate3d(-100px,-100px,0) scale(.8); transition:opacity .18s ease, transform .12s ease-out, width .2s ease, height .2s ease; background:radial-gradient(circle at 31% 25%,rgba(255,255,255,.7),rgba(213,230,255,.18) 28%,rgba(165,179,255,.11) 60%,rgba(255,255,255,.06)); border:1px solid rgba(255,255,255,.45); box-shadow:inset 0 1px 5px rgba(255,255,255,.55),0 0 26px rgba(150,174,255,.28); backdrop-filter:blur(5px); mix-blend-mode:screen; }
+    .glass-cursor.visible { opacity:.82; transform:translate3d(var(--x),var(--y),0) scale(1); }
+    .glass-cursor.active { width:53px; height:53px; margin:-26px 0 0 -26px; opacity:1; }
+    .toast { position:fixed; z-index:20; left:50%; bottom:24px; transform:translate(-50%,20px); opacity:0; padding:11px 16px; border-radius:999px; border:1px solid rgba(255,255,255,.18); background:rgba(21,25,48,.86); color:#e9edff; font-size:12px; box-shadow:0 12px 35px rgba(0,0,0,.3); backdrop-filter:blur(20px); pointer-events:none; transition:opacity .25s ease,transform .25s ease; }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    @keyframes drift { to { transform:translate3d(8vw,5vh,0) scale(1.1); } }
+    @keyframes bob { 0%,100% { transform:translateY(0) rotate(0deg); } 50% { transform:translateY(-9px) rotate(1.5deg); } }
+    @media (max-width:900px) { .download-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .download-card:last-child { grid-column:1 / -1; min-height:280px; } .availability-panel { grid-template-columns:1fr; } }
+    @media (max-width:640px) {
+      .shell { width:min(100% - 32px,var(--max)); }
+      .topbar { width:calc(100% - 20px); top:8px; margin-top:8px; padding:8px 9px 8px 12px; }
+      .brand { font-size:13px; gap:8px; }
+      .brand-mark { width:29px; height:29px; border-radius:10px; }
+      .nav { display:none; }
+      .nav-cta { min-height:36px; padding-inline:13px; font-size:11px; }
+      .hero { padding:91px 0 42px; }
+      h1 { font-size:clamp(47px,14vw,72px); margin-top:22px; }
+      .hero-copy { font-size:15px; max-width:420px; }
+      .hero-art { height:180px; margin-top:50px; }
+      .glass-orb { width:150px; height:150px; }
+      .orb-ring { width:275px; height:95px; inset:12px -50px; }
+      .orb-ring.r2 { width:340px; height:120px; }
+      .float-chip { font-size:10px; padding:9px 10px; }
+      .float-chip.left { left:-1%; top:17%; }
+      .float-chip.right { right:-1%; top:67%; }
+      .section { padding:44px 0 68px; }
+      .section-head { display:block; margin-bottom:22px; }
+      .section-intro { margin-top:12px; }
+      .download-grid { grid-template-columns:1fr; gap:12px; }
+      .download-card, .download-card:last-child { grid-column:auto; min-height:0; padding:20px; }
+      .download-card h3 { margin-top:18px; }
+      .card-link { min-height:46px; }
+      .history-row { align-items:flex-start; flex-direction:column; padding:19px; }
+      .availability { padding-bottom:65px; }
+      .availability-panel { padding:22px; gap:18px; }
+      .platform-list { grid-template-columns:1fr; }
+      .info-band { margin-bottom:60px; padding:19px; }
+      .footer-inner { align-items:flex-start; flex-direction:column; }
+      .footer-links { gap:15px; }
+      .glass-cursor { display:none; }
+    }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="glass-cursor" id="glassCursor" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="#accueil" aria-label="Parental Control, accueil">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.2 19 6v5.3c0 4.6-2.9 7.7-7 9.5-4.1-1.8-7-4.9-7-9.5V6l7-2.8Z" stroke="white" stroke-width="1.6"/><path d="m8.7 12.1 2.1 2.1 4.6-4.7" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span>Parental Control</span>
+    </a>
+    <nav class="nav" aria-label="Navigation principale">
+      <a href="#telechargements">Téléchargements</a>
+      <a href="#plateformes">Plateformes</a>
+      <a href="#transparence">À savoir</a>
+    </nav>
+    <a class="nav-cta" href="#telechargements">Découvrir les versions <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.2 8h9.6M8.4 3.6 12.8 8l-4.4 4.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  </header>
+
+  <main id="accueil">
+    <section class="hero shell" aria-labelledby="hero-title">
+      <div class="eyebrow"><span class="dot"></span> Les versions disponibles, en un seul endroit</div>
+      <h1 id="hero-title"><span class="gradient-text">Un espace plus clair</span><br>pour votre famille.</h1>
+      <p class="hero-copy">Retrouvez les téléchargements officiels de Parental Control pour Android et Windows, avec les informations importantes avant installation.</p>
+      <div class="hero-actions">
+        <a class="button" href="#telechargements">Voir les téléchargements <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0 3-3m-3 3-3-3M3 12.5v1h10v-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="button button-secondary" href="https://github.com/maxancepc-crypto/controleparental" target="_blank" rel="noopener noreferrer">Voir le projet sur GitHub <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3h7v7M13 3 6.2 9.8M11 9v3.5H3.5V5h3.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orb-ring"></div><div class="orb-ring r2"></div><div class="glass-orb"></div>
+        <div class="float-chip left"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2.5 16 5v4.6c0 3.9-2.5 6.6-6 8.1-3.5-1.5-6-4.2-6-8.1V5l6-2.5Z" stroke="currentColor" stroke-width="1.4"/><path d="m7.2 10 1.8 1.8 3.8-3.9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg> Téléchargements transparents</div>
+        <div class="float-chip right"><svg viewBox="0 0 20 20" fill="none"><path d="M4 6.5h12M4 10h8M4 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Choisissez votre version</div>
+      </div>
+    </section>
+
+    <section class="section shell" id="telechargements" aria-labelledby="downloads-title">
+      <div class="section-head">
+        <div><div class="section-kicker">Centre de téléchargement</div><h2 id="downloads-title">Choisissez votre version.</h2></div>
+        <p class="section-intro">Les liens ci-dessous pointent vers les fichiers publiés dans les releases du projet. Prenez un instant pour lire les notes de chaque version.</p>
+      </div>
+      <div class="filters" role="group" aria-label="Filtrer les téléchargements">
+        <button class="filter" type="button" data-filter="all" aria-pressed="true">Tout</button>
+        <button class="filter" type="button" data-filter="android" aria-pressed="false">Android</button>
+        <button class="filter" type="button" data-filter="windows" aria-pressed="false">Windows</button>
+      </div>
+      <div class="download-grid" id="downloadGrid">
+        <article class="download-card" data-platform="android">
+          <div class="card-top"><div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7.3 8.2 5.8 5.7M16.7 8.2l1.5-2.5M5 10.2h14v7.2a1.6 1.6 0 0 1-1.6 1.6h-1.1v2.1a1.3 1.3 0 0 1-2.6 0V19h-3.4v2.1a1.3 1.3 0 0 1-2.6 0V19H6.6A1.6 1.6 0 0 1 5 17.4v-7.2Zm2-2.3a5 5 0 0 1 10 0H7Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.9 10.5v5.1a1.3 1.3 0 0 0 2.6 0v-5.1m13 0v5.1a1.3 1.3 0 0 0 2.6 0v-5.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="tag">Version actuelle</span></div>
+          <h3>Android — version de production</h3><div class="version">v3.0 · APK · signature compatible production</div>
+          <p class="card-description">Le fichier Android à privilégier pour une installation avec la signature de production.</p>
+          <div class="notice"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.2 14 13H2L8 2.2Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 5.8v3.3m0 1.7v.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Firebase n’est pas configuré : la connexion et la synchronisation sont inactives.</span></div>
+          <a class="card-link primary" href="https://github.com/maxancepc-crypto/controleparental/releases/download/v3.0.0/controleparental-v3.0-production-signature-compatible-firebase-not-configured.apk" download><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0 3-3m-3 3-3-3M3 12.5v1h10v-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Télécharger l’APK</a>
+        </article>
+        <article class="download-card" data-platform="android">
+          <div class="card-top"><div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7.3 8.2 5.8 5.7M16.7 8.2l1.5-2.5M5 10.2h14v7.2a1.6 1.6 0 0 1-1.6 1.6h-1.1v2.1a1.3 1.3 0 0 1-2.6 0V19h-3.4v2.1a1.3 1.3 0 0 1-2.6 0V19H6.6A1.6 1.6 0 0 1 5 17.4v-7.2Zm2-2.3a5 5 0 0 1 10 0H7Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.9 10.5v5.1a1.3 1.3 0 0 0 2.6 0v-5.1m13 0v5.1a1.3 1.3 0 0 0 2.6 0v-5.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="tag muted-tag">Version de test</span></div>
+          <h3>Android — APK de test</h3><div class="version">v3.0 · APK · signature de test</div>
+          <p class="card-description">Une ancienne version de test, conservée dans la release publique pour les essais.</p>
+          <div class="notice"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.2 14 13H2L8 2.2Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 5.8v3.3m0 1.7v.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>La signature de test peut entrer en conflit avec l’application installée en production.</span></div>
+          <a class="card-link" href="https://github.com/maxancepc-crypto/controleparental/releases/download/v3.0.0/controleparental-android-test.apk" download><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0 3-3m-3 3-3-3M3 12.5v1h10v-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Télécharger l’APK de test</a>
+        </article>
+        <article class="download-card" data-platform="windows">
+          <div class="card-top"><div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m3.5 5.3 7.5-1v7.1H3.5V5.3Zm9-1.2 8-1.1v8.4h-8V4.1ZM3.5 12.9H11v7.1l-7.5-1v-6.1Zm9 0h8v8.4l-8-1.1v-7.3Z" fill="currentColor" opacity=".9"/></svg></div><span class="tag">Portable x64</span></div>
+          <h3>Windows — version portable</h3><div class="version">v3.0.0 · EXE · 64 bits</div>
+          <p class="card-description">Une application portable pour Windows x64, distribuée sous forme de fichier exécutable.</p>
+          <div class="notice info"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.8" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.1v3.2m0-5v.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>EXE non signé; Firebase non configuré. Cette version ne surveille ni ne bloque les autres applications ou Internet.</span></div>
+          <a class="card-link" href="https://github.com/maxancepc-crypto/controleparental/releases/download/v3.0.0/Parental-Control-3.0.0-x64.exe" download><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0 3-3m-3 3-3-3M3 12.5v1h10v-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Télécharger pour Windows</a>
+        </article>
+      </div>
+      <div class="history-row"><div><strong>Vous cherchez une ancienne release ?</strong><span>Consultez l’historique complet des versions publiées sur GitHub.</span></div><a href="https://github.com/maxancepc-crypto/controleparental/releases" target="_blank" rel="noopener noreferrer">Toutes les versions GitHub <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3h7v7M13 3 6.2 9.8M11 9v3.5H3.5V5h3.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+    </section>
+
+    <section class="availability shell" id="plateformes" aria-labelledby="platform-title">
+      <div class="availability-panel">
+        <div><div class="section-kicker">Disponibilité</div><h2 id="platform-title">Les plateformes, sans surprise.</h2><p>Voici les aperçus actuellement publiés et les formats qui ne sont pas disponibles dans cette release.</p></div>
+        <div class="platform-list">
+          <div class="platform-row"><div><strong>Android</strong><small>APK v3.0 disponible</small></div><span class="status">Disponible</span></div>
+          <div class="platform-row"><div><strong>Windows</strong><small>Portable x64 v3.0.0</small></div><span class="status">Disponible</span></div>
+          <div class="platform-row"><div><strong>macOS</strong><small>Aucun fichier DMG publié</small></div><span class="status unavailable">Non disponible</span></div>
+          <div class="platform-row"><div><strong>App Store</strong><small>Aucune version publiée</small></div><span class="status unavailable">Non disponible</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="info-band shell" id="transparence" aria-labelledby="info-title">
+      <div class="info-icon" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.2" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v4m0-6v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+      <div><h3 id="info-title">À propos des fonctions et des versions</h3><p>Firebase n’est pas configuré dans les builds v3.0 disponibles : la connexion et la synchronisation sont donc inactives. L’APK diagnostique v3.0.1 n’a pas été publiée. La version Windows ne surveille ni ne bloque les autres applications ou l’accès à Internet. Vérifiez les notes de release avant toute installation.</p></div>
+    </section>
+  </main>
+  <footer>
+    <div class="shell footer-inner"><span>© 2026 Parental Control · Projet indépendant</span><div class="footer-links"><a href="https://github.com/maxancepc-crypto/controleparental" target="_blank" rel="noopener noreferrer">Dépôt GitHub</a><a href="https://github.com/maxancepc-crypto/controleparental/releases" target="_blank" rel="noopener noreferrer">Releases</a><span>Interface en verre liquide, sans affiliation à Apple.</span></div></div>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    (() => {
+      const filterButtons = [...document.querySelectorAll('.filter')];
+      const cards = [...document.querySelectorAll('.download-card')];
+      filterButtons.forEach((button) => button.addEventListener('click', () => {
+        const filter = button.dataset.filter;
+        filterButtons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        cards.forEach((card) => { card.hidden = filter !== 'all' && card.dataset.platform !== filter; });
+      }));
+
+      const cursor = document.getElementById('glassCursor');
+      if (matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        window.addEventListener('pointermove', (event) => {
+          cursor.style.setProperty('--x', `${event.clientX}px`);
+          cursor.style.setProperty('--y', `${event.clientY}px`);
+          cursor.classList.add('visible');
+        }, { passive: true });
+        document.addEventListener('pointerover', (event) => {
+          if (event.target.closest('a,button')) cursor.classList.add('active');
+          else cursor.classList.remove('active');
+        });
+        document.addEventListener('pointerleave', () => cursor.classList.remove('visible'));
+      }
+
+      let toastTimer;
+      document.querySelectorAll('a[download]').forEach((link) => link.addEventListener('click', () => {
+        const toast = document.getElementById('toast');
+        toast.textContent = 'Le téléchargement va démarrer depuis GitHub.';
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+      }));
+    })();
+  </script>
+</body>
+</html>
