@@ -154,7 +154,7 @@ function main() {
         icon: iconPath,
         ...(testBuild ? { identity: null } : {}),
         hardenedRuntime: !testBuild && target === 'dmg',
-        target: [{ target: electronBuilderTarget, arch: ['universal'] }],
+        target: [{ target: electronBuilderTarget, arch: testBuild ? ['x64'] : ['universal'] }],
         ...(target === 'dmg'
           ? {
               entitlements: path.join(desktopSource, 'entitlements.mac.plist'),
@@ -186,7 +186,7 @@ function main() {
     };
     const configPath = path.join(stagingDir, 'electron-builder.json');
     fs.writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`);
-    run(process.execPath, [builderCli, '--config', configPath, '--mac', electronBuilderTarget, '--universal', '--publish', 'never']);
+    run(process.execPath, [builderCli, '--config', configPath, '--mac', electronBuilderTarget, testBuild ? '--x64' : '--universal', '--publish', 'never']);
   } finally {
     fs.rmSync(stagingDir, { recursive: true, force: true });
   }
