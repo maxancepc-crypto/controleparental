@@ -167,7 +167,7 @@ function main() {
             dmg: {
               title: 'Parental Control ${version}',
               backgroundColor: '#173d36',
-              window: { position: { x: 180, y: 120 }, size: { width: 540, height: 380 } },
+              window: { x: 180, y: 120, width: 540, height: 380 },
               contents: [
                 { x: 130, y: 220, type: 'file' },
                 { x: 410, y: 220, type: 'link', path: '/Applications' },
