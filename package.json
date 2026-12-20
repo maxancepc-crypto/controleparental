@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "EXPO_NO_TELEMETRY=1 expo start",
     "build:web": "expo export --platform web",
+    "build:mac:dmg": "node scripts/build-macos-desktop.cjs dmg",
+    "build:mac:mas": "node scripts/build-macos-desktop.cjs mas",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test:firestore": "npx --yes firebase-tools@latest emulators:exec --only firestore --project demo-parental-control \"node --test tests/firestore.rules.test.mjs\"",
@@ -56,6 +58,8 @@
     "@babel/core": "^7.29.0",
     "@firebase/rules-unit-testing": "^4.0.1",
     "@types/react": "~19.3.0",
+    "electron": "45.8.1",
+    "electron-builder": "26.18.0",
     "typescript": "~6.0.3"
   }
 }

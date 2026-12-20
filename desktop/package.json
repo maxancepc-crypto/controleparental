@@ -1,0 +1,7 @@
+{
+  "name": "parental-control-desktop",
+  "version": "3.0.1",
+  "private": true,
+  "description": "Desktop wrapper for the Parental Control web client",
+  "main": "main.cjs"
+}
