@@ -144,6 +144,7 @@ function main() {
         ? 'Parental-Control-${version}-mac-${arch}-unsigned-test.${ext}'
         : 'Parental-Control-${version}-mac-${arch}.${ext}',
       directories: {
+        app: stagingDir,
         output: path.join(projectRoot, 'artifacts', testBuild ? 'macos-test' : 'macos'),
         buildResources: path.join(projectRoot, 'assets', 'macos'),
       },
