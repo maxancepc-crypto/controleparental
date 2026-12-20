@@ -5,6 +5,8 @@ const path = require('node:path');
 
 const projectRoot = path.resolve(__dirname, '..');
 const target = process.argv[2];
+const testBuild = target === 'dmg-test';
+const electronBuilderTarget = testBuild ? 'dmg' : target;
 const appId = 'com.parentalcontrol.family.desktop';
 const firebaseKeys = [
   'EXPO_PUBLIC_FIREBASE_API_KEY',
@@ -62,7 +64,7 @@ function requireMacHost() {
   const version = capture('sw_vers', ['-productVersion']).trim().split('\n')[0];
   const major = Number.parseInt(version.split('.')[0], 10);
   if (!Number.isFinite(major)) throw new Error('Impossible de lire la version de macOS avec sw_vers.');
-  if (target === 'dmg' && major < 11) {
+  if (electronBuilderTarget === 'dmg' && major < 11) {
     throw new Error(`electron-builder demande macOS 11 ou ultérieur pour créer un DMG; version détectée : ${version}.`);
   }
 }
@@ -93,12 +95,16 @@ function requireSigning() {
 }
 
 function main() {
-  if (!['dmg', 'mas'].includes(target)) {
-    throw new Error('Usage : node scripts/build-macos-desktop.cjs <dmg|mas>.');
+  if (!['dmg', 'dmg-test', 'mas'].includes(target)) {
+    throw new Error('Usage : node scripts/build-macos-desktop.cjs <dmg|dmg-test|mas>.');
   }
   requireMacHost();
-  requireFirebaseConfig();
-  requireSigning();
+  if (!testBuild) {
+    requireFirebaseConfig();
+    requireSigning();
+  } else {
+    console.warn('DMG de test : export web sans Firebase, application non signée et non notarisée.');
+  }
 
   const rootPackage = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
   const desktopSource = path.join(projectRoot, 'desktop');
@@ -134,17 +140,20 @@ function main() {
       electronVersion: rootPackage.devDependencies.electron,
       asar: true,
       compression: 'normal',
-      artifactName: 'Parental-Control-${version}-mac-${arch}.${ext}',
+      artifactName: testBuild
+        ? 'Parental-Control-${version}-mac-${arch}-unsigned-test.${ext}'
+        : 'Parental-Control-${version}-mac-${arch}.${ext}',
       directories: {
-        output: path.join(projectRoot, 'artifacts', 'macos'),
+        output: path.join(projectRoot, 'artifacts', testBuild ? 'macos-test' : 'macos'),
         buildResources: path.join(projectRoot, 'assets', 'macos'),
       },
       files: ['main.cjs', 'package.json', 'dist/**/*'],
       mac: {
         category: 'public.app-category.education',
         icon: iconPath,
-        hardenedRuntime: target === 'dmg',
-        target: [{ target, arch: ['universal'] }],
+        ...(testBuild ? { identity: null } : {}),
+        hardenedRuntime: !testBuild && target === 'dmg',
+        target: [{ target: electronBuilderTarget, arch: ['universal'] }],
         ...(target === 'dmg'
           ? {
               entitlements: path.join(desktopSource, 'entitlements.mac.plist'),
@@ -153,7 +162,7 @@ function main() {
             }
           : {}),
       },
-      ...(target === 'dmg'
+      ...(electronBuilderTarget === 'dmg'
         ? {
             dmg: {
               title: 'Parental Control ${version}',
@@ -176,7 +185,7 @@ function main() {
     };
     const configPath = path.join(stagingDir, 'electron-builder.json');
     fs.writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`);
-    run(process.execPath, [builderCli, '--config', configPath, '--mac', target, '--universal', '--publish', 'never']);
+    run(process.execPath, [builderCli, '--config', configPath, '--mac', electronBuilderTarget, '--universal', '--publish', 'never']);
   } finally {
     fs.rmSync(stagingDir, { recursive: true, force: true });
   }
